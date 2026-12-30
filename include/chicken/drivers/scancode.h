@@ -3,7 +3,8 @@
  * @brief   Hardware-independent PS/2 set 1 decoding into key events.
  * @usage   The keyboard driver feeds it bytes; host tests do too.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_SCANCODE_H
 #define CHICKEN_DRIVERS_SCANCODE_H

@@ -3,7 +3,8 @@
  * @brief   Bootloader-independent description of the machine at entry.
  * @usage   Filled by the boot adapter; consumed by kernel_main and info.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_BOOT_INFO_H
 #define CHICKEN_KERNEL_BOOT_INFO_H

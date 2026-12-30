@@ -3,7 +3,8 @@
  * @brief   Evidence that global constructors ran.
  * @usage   Logged at boot and shown by selftest.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_CTOR_PROBE_H
 #define CHICKEN_KERNEL_CTOR_PROBE_H

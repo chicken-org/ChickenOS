@@ -3,7 +3,8 @@
  * @brief   Higher-Half Direct Map address translation.
  * @usage   Every access to physical RAM goes through phys_to_virt().
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_HHDM_H
 #define CHICKEN_MEMORY_HHDM_H

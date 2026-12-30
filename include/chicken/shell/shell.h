@@ -3,7 +3,8 @@
  * @brief   Interactive shell entry point.
  * @usage   The last call made by kernel_main.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_SHELL_SHELL_H
 #define CHICKEN_SHELL_SHELL_H

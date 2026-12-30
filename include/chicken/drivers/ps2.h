@@ -3,7 +3,8 @@
  * @brief   Intel 8042 PS/2 controller.
  * @usage   Initialised by the keyboard driver; the mouse will share it in v0.3.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_PS2_H
 #define CHICKEN_DRIVERS_PS2_H

@@ -3,7 +3,8 @@
  * @brief   Tests for the 4-level page-table helpers.
  * @usage   Part of `make test`.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/page_table.h>
 

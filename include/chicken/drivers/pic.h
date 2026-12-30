@@ -3,7 +3,8 @@
  * @brief   8259 Programmable Interrupt Controller pair.
  * @usage   Remapped at boot; the dispatcher acknowledges IRQs through it.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_PIC_H
 #define CHICKEN_DRIVERS_PIC_H

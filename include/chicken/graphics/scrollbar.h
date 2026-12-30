@@ -3,7 +3,8 @@
  * @brief   Scrollbar thumb geometry.
  * @usage   Used by the console; pure, host tested.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_GRAPHICS_SCROLLBAR_H
 #define CHICKEN_GRAPHICS_SCROLLBAR_H

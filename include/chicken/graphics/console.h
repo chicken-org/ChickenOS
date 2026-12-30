@@ -3,7 +3,8 @@
  * @brief   Text console with scrollback, and the status bar.
  * @usage   All on-screen text goes through g_console.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_GRAPHICS_CONSOLE_H
 #define CHICKEN_GRAPHICS_CONSOLE_H

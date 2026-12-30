@@ -3,7 +3,8 @@
  * @brief   64-bit TSS memory layout and GDT descriptor encoding.
  * @usage   Pure definitions shared by the kernel and the host tests.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_ARCH_TSS_LAYOUT_H
 #define CHICKEN_ARCH_TSS_LAYOUT_H

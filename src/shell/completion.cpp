@@ -3,7 +3,8 @@
  * @brief   Completion word selection and matching.
  * @usage   Pure logic used by the line editor.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/shell/completion.h>
 

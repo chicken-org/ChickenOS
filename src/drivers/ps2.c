@@ -3,7 +3,8 @@
  * @brief   8042 initialisation with bounded waits.
  * @usage   Runs with interrupts disabled, before IRQ1 is unmasked.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/port_io.h>
 #include <chicken/drivers/ps2.h>

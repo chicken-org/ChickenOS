@@ -3,7 +3,8 @@
  * @brief   Key handling and redraw for the command line.
  * @usage   Called by the shell loop.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/cpu.h>
 #include <chicken/drivers/keyboard.h>

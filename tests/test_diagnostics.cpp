@@ -3,7 +3,8 @@
  * @brief   Tests for font orientation, CPU flags, Esc, line kills, scrollbar and RTC.
  * @usage   Part of `make test`; run from the repository root.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/cpuid.h>
 #include <chicken/drivers/rtc_decode.h>

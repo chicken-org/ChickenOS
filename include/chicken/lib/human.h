@@ -3,7 +3,8 @@
  * @brief   Durations, sizes and dates as readable text.
  * @usage   Used by the status bar, uptime, date, info and memmap.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_LIB_HUMAN_H
 #define CHICKEN_LIB_HUMAN_H

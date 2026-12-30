@@ -1,7 +1,8 @@
 /*
  * File      : linker/kernel.ld
  * Usage     : Higher-half kernel layout for Limine; exports section bounds.
- * Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright : Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 OUTPUT_FORMAT(elf64-x86-64)

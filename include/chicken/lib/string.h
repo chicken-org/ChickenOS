@@ -3,7 +3,8 @@
  * @brief   Freestanding memory and string functions.
  * @usage   Used throughout the kernel; GCC may also emit calls to mem*.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_LIB_STRING_H
 #define CHICKEN_LIB_STRING_H

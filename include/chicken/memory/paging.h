@@ -3,7 +3,8 @@
  * @brief   Page-table helpers backed by the PMM and the HHDM.
  * @usage   Pass kernel_page_table_ops() to the functions in page_table.h.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_PAGING_H
 #define CHICKEN_MEMORY_PAGING_H

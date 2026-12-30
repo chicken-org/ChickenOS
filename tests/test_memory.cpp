@@ -3,7 +3,8 @@
  * @brief   Tests for the memory map and early allocator.
  * @usage   Fakes the HHDM by pointing its offset at a host buffer.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/early_allocator.h>
 #include <chicken/memory/hhdm.h>

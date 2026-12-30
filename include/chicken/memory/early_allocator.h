@@ -3,7 +3,8 @@
  * @brief   Bump allocator used before the v0.2 heap exists.
  * @usage   Backs operator new; blocks are never freed.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_EARLY_ALLOCATOR_H
 #define CHICKEN_MEMORY_EARLY_ALLOCATOR_H

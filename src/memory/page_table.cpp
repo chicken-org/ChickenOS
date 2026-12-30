@@ -3,7 +3,8 @@
  * @brief   4-level page table walking, mapping and unmapping.
  * @usage   No globals or privileged instructions; exercised by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/page_table.h>
 

@@ -1,7 +1,8 @@
 <!--
 File      : docs/usage.md
 Usage     : Shell commands, keys, the clock and reading a panic.
-Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
+Copyright : Copyright (c) 2026 ChickenOS Project.
+SPDX-License-Identifier: Apache-2.0
 -->
 
 # Using ChickenOS

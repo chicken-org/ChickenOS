@@ -3,7 +3,8 @@
  * @brief   Helpers for x86_64 4-level page tables.
  * @usage   Pure logic over caller-supplied memory callbacks; see paging.h.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  *
  * Nothing here touches CR3 or the TLB. Whoever edits a live address space must
  * invalidate it, including before a freed table frame is reused, because the

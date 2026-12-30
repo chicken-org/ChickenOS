@@ -3,7 +3,8 @@
  * @brief   Linear allocation from a fixed pool, through the HHDM.
  * @usage   Initialised after the PMM, which owns the pool's frames.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/early_allocator.h>
 #include <chicken/memory/hhdm.h>

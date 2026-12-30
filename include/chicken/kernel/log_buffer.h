@@ -3,7 +3,8 @@
  * @brief   Fixed-size circular store of kernel log text.
  * @usage   Written by log(); printed by the dmesg command.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_LOG_BUFFER_H
 #define CHICKEN_KERNEL_LOG_BUFFER_H

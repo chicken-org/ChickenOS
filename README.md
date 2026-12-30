@@ -1,7 +1,8 @@
 <!--
 File      : README.md
 Usage     : What ChickenOS is and how to build and run it.
-Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
+Copyright : Copyright (c) 2026 ChickenOS Project.
+SPDX-License-Identifier: Apache-2.0
 -->
 
 ```

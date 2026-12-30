@@ -3,7 +3,8 @@
  * @brief   Names and colours of the log severity tags.
  * @usage   Shared by log() and dmesg; covered by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/kernel/log.h>
 #include <chicken/lib/string.h>

@@ -3,7 +3,8 @@
  * @brief   Theme colours addressed by a one-byte index.
  * @usage   Scrollback cells store the index; renderers look up the RGB value.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_GRAPHICS_PALETTE_H
 #define CHICKEN_GRAPHICS_PALETTE_H

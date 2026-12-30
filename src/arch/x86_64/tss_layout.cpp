@@ -3,7 +3,8 @@
  * @brief   Encodes the GDT descriptor that points at a TSS.
  * @usage   Pure logic, also exercised by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/tss_layout.h>
 

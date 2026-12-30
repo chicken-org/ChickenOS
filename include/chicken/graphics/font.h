@@ -3,7 +3,8 @@
  * @brief   Spleen 8x16 bitmap font for printable ASCII.
  * @usage   Read by the framebuffer text renderer.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_GRAPHICS_FONT_H
 #define CHICKEN_GRAPHICS_FONT_H

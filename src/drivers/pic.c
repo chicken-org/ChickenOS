@@ -3,7 +3,8 @@
  * @brief   8259 PIC remapping, masking and end-of-interrupt.
  * @usage   Initialised before interrupts are enabled.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/cpu.h>
 #include <chicken/drivers/pic.h>

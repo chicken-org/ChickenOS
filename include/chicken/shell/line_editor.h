@@ -3,7 +3,8 @@
  * @brief   Interactive editing of one command line.
  * @usage   The shell reads each command through it.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_SHELL_LINE_EDITOR_H
 #define CHICKEN_SHELL_LINE_EDITOR_H

@@ -3,7 +3,8 @@
  * @brief   Fixed-capacity, overflow-safe memory region table.
  * @usage   Needs no allocator, so it works first at boot.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/memory_map.h>
 #include <chicken/memory/sanitizer.h>

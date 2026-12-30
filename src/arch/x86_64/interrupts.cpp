@@ -3,7 +3,8 @@
  * @brief   C++ dispatcher for all exception and IRQ stubs.
  * @usage   Called only by isr_common in isr_stubs.asm.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/interrupt_frame.h>
 #include <chicken/drivers/keyboard.h>

@@ -3,7 +3,8 @@
  * @brief   Top bar: system name, scroll badge and uptime clock.
  * @usage   Updated only from normal kernel context.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/graphics/console.h>
 #include <chicken/graphics/framebuffer.h>

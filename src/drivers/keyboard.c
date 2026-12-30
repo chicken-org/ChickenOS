@@ -3,7 +3,8 @@
  * @brief   Connects the PS/2 port to the decoder and an event ring.
  * @usage   Single producer (IRQ1), single consumer (shell).
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/keyboard.h>
 #include <chicken/drivers/pic.h>

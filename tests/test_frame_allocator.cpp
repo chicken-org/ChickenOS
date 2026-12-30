@@ -3,7 +3,8 @@
  * @brief   Tests for the frame allocator, the PMM wrapper and the early pool.
  * @usage   Part of `make test`.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/early_allocator.h>
 #include <chicken/memory/hhdm.h>

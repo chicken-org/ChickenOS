@@ -3,7 +3,8 @@
  * @brief   Looks up which known stack holds an address.
  * @usage   Pure logic, also exercised by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/kernel/stack_region.h>
 

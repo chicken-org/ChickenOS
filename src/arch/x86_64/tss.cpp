@@ -3,7 +3,8 @@
  * @brief   Owns the TSS and loads the task register.
  * @usage   Gives #DF and NMI a known-good stack each.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/gdt.h>
 #include <chicken/arch/x86_64/tss.h>

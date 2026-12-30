@@ -3,7 +3,8 @@
  * @brief   Frame-pointer stack walking.
  * @usage   Used by Chicken Panic.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_BACKTRACE_H
 #define CHICKEN_KERNEL_BACKTRACE_H

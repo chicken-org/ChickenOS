@@ -3,7 +3,8 @@
  * @brief   BCD, 12-hour and century handling for the CMOS clock.
  * @usage   Pure logic, covered by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/rtc_decode.h>
 

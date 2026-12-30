@@ -3,7 +3,8 @@
  * @brief   Prompt loop and command dispatch.
  * @usage   Runs for the lifetime of the kernel.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/graphics/console.h>
 #include <chicken/lib/string.h>

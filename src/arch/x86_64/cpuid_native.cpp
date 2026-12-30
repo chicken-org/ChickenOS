@@ -3,7 +3,8 @@
  * @brief   The CPUID instruction itself.
  * @usage   Kernel only; cpuid.cpp does the decoding.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/cpuid.h>
 

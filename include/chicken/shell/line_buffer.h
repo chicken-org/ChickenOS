@@ -3,7 +3,8 @@
  * @brief   Editable fixed-capacity command line.
  * @usage   Pure logic behind the line editor.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_SHELL_LINE_BUFFER_H
 #define CHICKEN_SHELL_LINE_BUFFER_H

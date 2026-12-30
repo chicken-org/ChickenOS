@@ -3,7 +3,8 @@
  * @brief   Command registry and handler declarations.
  * @usage   Add a command by declaring it here and listing it in command_table.cpp.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_SHELL_COMMAND_H
 #define CHICKEN_SHELL_COMMAND_H

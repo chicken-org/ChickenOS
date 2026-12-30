@@ -1,7 +1,8 @@
 # ============================================================================
 # File      : Makefile
 # Usage     : Builds the kernel and hybrid Limine ISO, runs QEMU and host tests.
-# Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
+# Copyright : Copyright (c) 2026 ChickenOS Project.
+# SPDX-License-Identifier: Apache-2.0
 # ============================================================================
 
 # Toolchain. Override on the command line, e.g. make CC=gcc CXX=g++ LD=ld

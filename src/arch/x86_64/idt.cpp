@@ -3,7 +3,8 @@
  * @brief   Builds and installs the Interrupt Descriptor Table.
  * @usage   Routes exceptions and hardware IRQs to the assembly stubs.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/gdt.h>
 #include <chicken/arch/x86_64/idt.h>

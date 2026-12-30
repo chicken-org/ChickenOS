@@ -3,7 +3,8 @@
  * @brief   Kernel assertion macro.
  * @usage   CHICKEN_ASSERT(expr) in C or C++ kernel code.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_ASSERT_H
 #define CHICKEN_KERNEL_ASSERT_H

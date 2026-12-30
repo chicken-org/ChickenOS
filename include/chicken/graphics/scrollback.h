@@ -3,7 +3,8 @@
  * @brief   Colour text history with a movable view; no hardware dependency.
  * @usage   The console's model of the screen; also built by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_GRAPHICS_SCROLLBACK_H
 #define CHICKEN_GRAPHICS_SCROLLBACK_H

@@ -3,7 +3,8 @@
  * @brief   Shared 8x16 character renderer.
  * @usage   Used by the console and the status bar.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/graphics/font.h>
 #include <chicken/graphics/framebuffer.h>

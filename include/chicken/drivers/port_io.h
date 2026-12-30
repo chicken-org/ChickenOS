@@ -3,7 +3,8 @@
  * @brief   x86 port input and output.
  * @usage   Used by every legacy hardware driver.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_PORT_IO_H
 #define CHICKEN_DRIVERS_PORT_IO_H

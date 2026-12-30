@@ -3,7 +3,8 @@
  * @brief   Builds and installs the kernel GDT.
  * @usage   Replaces the temporary boot GDT during kernel start-up.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/gdt.h>
 

@@ -3,7 +3,8 @@
  * @brief   Tests for number formatting and the keyboard layout.
  * @usage   Part of `make test`.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/keymap.h>
 #include <chicken/lib/format.h>

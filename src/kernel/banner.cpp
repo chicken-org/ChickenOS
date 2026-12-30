@@ -3,7 +3,8 @@
  * @brief   ASCII ChickenOS logo.
  * @usage   Part of the boot sequence.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/serial.h>
 #include <chicken/graphics/console.h>

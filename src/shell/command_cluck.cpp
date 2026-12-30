@@ -3,7 +3,8 @@
  * @brief   ASCII chicken with a rotating quote.
  * @usage   Registered in command_table.cpp.
  *
- * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ * Copyright (c) 2026 ChickenOS Project.
+ * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/pit.h>
 #include <chicken/graphics/console.h>
