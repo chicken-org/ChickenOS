@@ -80,9 +80,18 @@ void Framebuffer::blit(int x, int y, int width, int height,
     const int64_t end_x = width < screen_w - x ? width : screen_w - x;
     const int64_t end_y = height < screen_h - y ? height : screen_h - y;
 
+    // Source pixels are 0x00RRGGBB, so a matching mode needs no conversion.
+    const bool native = m_info.red_shift == 16 && m_info.green_shift == 8 &&
+                        m_info.blue_shift == 0;
+
     for (int64_t dy = first_y; dy < end_y; ++dy) {
         const uint32_t* source = pixels + dy * stride;
         uint32_t* line = row(static_cast<int>(y + dy));
+        if (native && end_x > first_x) {
+            memcpy(line + (x + first_x), source + first_x,
+                   static_cast<size_t>(end_x - first_x) * sizeof(uint32_t));
+            continue;
+        }
         for (int64_t dx = first_x; dx < end_x; ++dx) {
             line[x + dx] = pack(source[dx]);
         }
@@ -91,7 +100,7 @@ void Framebuffer::blit(int x, int y, int width, int height,
 
 void Framebuffer::scroll_up(int top, int amount, uint32_t color) {
     const int height = static_cast<int>(m_info.height);
-    if (!m_ready || top < 0 || amount <= 0 || top + amount >= height) {
+    if (!m_ready || top < 0 || top >= height || amount <= 0 || amount >= height - top) {
         return;
     }
     // Source and destination overlap, hence memmove.

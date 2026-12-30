@@ -74,9 +74,11 @@ void begin_screen() {
     emit("\n\n  System halted. Please reset the machine.\n");
     // Drawn last, so that text cells cannot paint over the frame.
     auto& fb = graphics::g_framebuffer;
-    fb.draw_rect(0, graphics::STATUS_BAR_HEIGHT, static_cast<int>(fb.info().width),
-                 static_cast<int>(fb.info().height) - graphics::STATUS_BAR_HEIGHT,
-                 graphics::theme::ERROR);
+    if (fb.ready()) {
+        fb.draw_rect(0, graphics::STATUS_BAR_HEIGHT, static_cast<int>(fb.info().width),
+                     static_cast<int>(fb.info().height) - graphics::STATUS_BAR_HEIGHT,
+                     graphics::theme::ERROR);
+    }
     cpu_halt_forever();
 }
 

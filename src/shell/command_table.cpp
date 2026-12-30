@@ -14,19 +14,20 @@ namespace {
 /* --- Internal Constants --- */
 
 const Command COMMANDS[] = {
-    {"help", "List all commands", command_help},
-    {"clear", "Clear the screen", command_clear},
-    {"cluck", "Summon a chicken", command_cluck},
-    {"info", "Show system information", command_info},
-    {"memmap", "Show the physical memory map", command_memmap},
-    {"dmesg", "Show the kernel log", command_dmesg},
-    {"history", "List recent commands", command_history},
-    {"uptime", "Show time since boot", command_uptime},
-    {"echo", "Print text: echo <text>", command_echo},
-    {"colors", "Show the colour palette", command_colors},
-    {"panic", "Trigger Chicken Panic (#DE)", command_panic},
-    {"reboot", "Restart the machine", command_reboot},
-    {"halt", "Stop the CPU", command_halt},
+    {"info", Category::System, "Show the system summary", command_info},
+    {"memmap", Category::System, "Show the physical memory map", command_memmap},
+    {"dmesg", Category::System, "Show the kernel log", command_dmesg},
+    {"uptime", Category::System, "Show time since boot", command_uptime},
+    {"date", Category::System, "Show the date and time (UTC)", command_date},
+    {"help", Category::Console, "List all commands", command_help},
+    {"clear", Category::Console, "Clear the screen", command_clear},
+    {"history", Category::Console, "List recent commands", command_history},
+    {"echo", Category::Console, "Print text: echo <text>", command_echo},
+    {"colors", Category::Console, "Show the colour palette", command_colors},
+    {"cluck", Category::Fun, "Summon a chicken", command_cluck},
+    {"reboot", Category::Power, "Restart the machine", command_reboot},
+    {"halt", Category::Power, "Stop the CPU", command_halt},
+    {"panic", Category::Power, "Trigger Chicken Panic (#DE)", command_panic},
 };
 
 } // namespace

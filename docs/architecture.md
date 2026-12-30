@@ -29,6 +29,16 @@ page table support: map the APIC registers and set LINT0 to ExtINT.
 I/O. Both are covered by host tests. The status bar is drawn only from the
 shell's wait loop, never from an interrupt.
 
+Glyphs are native 8x16 bitmaps. Shared pure helpers live in `src/lib/`: bounded
+strings, uptime and size formatting, and the Unix-time to UTC conversion used for
+the boot date. Only drivers and `arch/` touch hardware; `shell/` calls them.
+
+## Machine identity
+
+`arch/x86_64/cpuid.cpp` decodes CPUID (the instruction itself is in
+`cpuid_native.cpp`), and `limine_boot.cpp` adds the firmware type, boot time and
+ACPI RSDP. All of it lands in `BootInfo` for the banner and `info`.
+
 ## Address space
 
 | Range | Contents |
@@ -46,7 +56,7 @@ reusing any of it.
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
 to vectors 32-47. Every stub builds the same `InterruptFrame`.
 
-## Known limits in v0.1.1.1
+## Known limits in v0.1.1.2
 
 - No guard page under the stack and no TSS/IST1 for double faults.
 - `delete` does not reclaim memory.

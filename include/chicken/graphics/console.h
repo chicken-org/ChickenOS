@@ -9,12 +9,13 @@
 #define CHICKEN_GRAPHICS_CONSOLE_H
 
 #include <chicken/graphics/palette.h>
+#include <stddef.h>
 #include <stdint.h>
 
 namespace chicken::graphics {
 
 constexpr int CELL_WIDTH = 8;         /**< Character cell width. */
-constexpr int CELL_HEIGHT = 16;       /**< Glyphs are doubled vertically. */
+constexpr int CELL_HEIGHT = 16;       /**< Character cell height. */
 constexpr int STATUS_BAR_HEIGHT = 24; /**< Pixels reserved at the top. */
 
 /** @brief A place in the text that survives scrolling. */
@@ -49,7 +50,7 @@ public:
     /** @brief @return Where the next character goes. */
     TextPosition position() const;
     /** @brief Move to a position, counting columns past the right edge onto later lines. @param start Origin. @param offset Cells after it. */
-    void move_to(TextPosition start, int offset);
+    void move_to(TextPosition start, size_t offset);
     /** @brief Scroll the view. @param delta Positive toward history. */
     void scroll_view(int delta);
     /** @brief Show the oldest text. */
@@ -67,6 +68,7 @@ private:
     void repaint();
     void sync(uint64_t view_top_before);
     void emit(char c, Color color);
+    void emit_string(const char* string, Color color);
 
     bool m_ready = false;
     Color m_foreground = Color::Text;

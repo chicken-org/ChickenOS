@@ -62,4 +62,26 @@ bool LineBuffer::right() {
     return true;
 }
 
+bool LineBuffer::word_left() {
+    const size_t before = m_cursor;
+    while (m_cursor > 0 && m_text[m_cursor - 1] == ' ') {
+        --m_cursor;
+    }
+    while (m_cursor > 0 && m_text[m_cursor - 1] != ' ') {
+        --m_cursor;
+    }
+    return m_cursor != before;
+}
+
+bool LineBuffer::word_right() {
+    const size_t before = m_cursor;
+    while (m_cursor < m_length && m_text[m_cursor] != ' ') {
+        ++m_cursor;
+    }
+    while (m_cursor < m_length && m_text[m_cursor] == ' ') {
+        ++m_cursor;
+    }
+    return m_cursor != before;
+}
+
 } // namespace chicken::shell

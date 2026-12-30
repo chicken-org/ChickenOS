@@ -47,6 +47,16 @@ static inline __attribute__((noreturn)) void cpu_halt_forever(void) {
     }
 }
 
+/** @brief Reset the CPU: with an empty IDT the next exception triple-faults. */
+static inline __attribute__((noreturn)) void cpu_triple_fault(void) {
+    const struct __attribute__((packed)) {
+        uint16_t limit;
+        uint64_t base;
+    } empty_idt = {0, 0};
+    __asm__ volatile("lidt %0; int3" : : "m"(empty_idt));
+    cpu_halt_forever();
+}
+
 /** @brief Read CR2. @return Faulting address of the last page fault. */
 static inline uint64_t cpu_read_cr2(void) {
     uint64_t value;

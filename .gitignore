@@ -8,3 +8,11 @@ build/
 *.d
 *.elf
 *.iso
+
+# Editor and operating system clutter
+*.swp
+*~
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

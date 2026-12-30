@@ -18,6 +18,8 @@ int main() {
     test_scrollback();
     test_scancode();
     test_shell_logic();
+    test_text_logic();
+    test_identity();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

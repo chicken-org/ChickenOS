@@ -16,18 +16,7 @@ namespace chicken::kernel {
 
 void log(LogLevel level, const char* message) {
     using namespace graphics;
-    const char* tag = "[INFO] ";
-    Color color = Color::Info;
-    if (level == LogLevel::Ok) {
-        tag = "[OK]   ";
-        color = Color::Success;
-    } else if (level == LogLevel::Warn) {
-        tag = "[WARN] ";
-        color = Color::Accent;
-    } else if (level == LogLevel::Fail) {
-        tag = "[FAIL] ";
-        color = Color::Error;
-    }
+    const char* tag = log_tag(level);
 
     log_buffer_append(tag);
     log_buffer_append(message);
@@ -37,7 +26,7 @@ void log(LogLevel level, const char* message) {
     serial_write(message);
     serial_write("\n");
 
-    g_console.write_colored(tag, color);
+    g_console.write_colored(tag, log_color(level));
     g_console.write(message);
     g_console.put_char('\n');
 }

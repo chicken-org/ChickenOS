@@ -22,6 +22,7 @@
 #define CMD_SELF_TEST 0xAA
 #define CMD_DISABLE_PORT1 0xAD
 #define CMD_ENABLE_PORT1 0xAE
+#define CMD_PULSE_RESET 0xFE
 #define SELF_TEST_PASSED 0x55
 
 #define CONFIG_IRQ1 0x01
@@ -130,4 +131,15 @@ bool ps2_read_keyboard_byte(uint8_t* out) {
     }
     *out = value;
     return true;
+}
+
+void ps2_pulse_reset(void) {
+    if (inb(COMMAND_PORT) == 0xFF) {
+        return; /* floating bus: there is no controller to wait for */
+    }
+    (void)wait_can_write(); /* try the pulse even if the controller seems busy */
+    outb(COMMAND_PORT, CMD_PULSE_RESET);
+    for (int i = 0; i < SPIN_LIMIT; ++i) {
+        io_wait(); /* give the reset time to land */
+    }
 }

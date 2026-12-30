@@ -25,6 +25,8 @@ typedef enum {
 ps2_status_t ps2_init(void);
 /** @brief Fetch a pending keyboard byte. @param out Destination. @return false if none or from port 2. */
 bool ps2_read_keyboard_byte(uint8_t* out);
+/** @brief Pulse the CPU reset line through the 8042. Returns only if that had no effect. */
+void ps2_pulse_reset(void);
 
 #ifdef __cplusplus
 }

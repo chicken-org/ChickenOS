@@ -96,14 +96,22 @@ void Console::sync(uint64_t view_top_before) {
     }
 }
 
+// One character with the cursor already hidden.
 void Console::emit(char c, Color color) {
+    const uint64_t before = text.view_top();
+    text.put_char(c, color);
+    sync(before);
+}
+
+// Hides and restores the cursor once around the whole run.
+void Console::emit_string(const char* string, Color color) {
     if (!m_ready) {
         return;
     }
     draw_cursor(false);
-    const uint64_t before = text.view_top();
-    text.put_char(c, color);
-    sync(before);
+    while (*string != '\0') {
+        emit(*string++, color);
+    }
     draw_cursor(true);
 }
 
@@ -135,24 +143,24 @@ void Console::new_page() {
     draw_cursor(true);
 }
 
-void Console::put_char(char c) { emit(c, m_foreground); }
-
-void Console::write(const char* string) {
-    while (*string != '\0') {
-        put_char(*string++);
-    }
+void Console::put_char(char c) {
+    const char string[2] = {c, '\0'};
+    emit_string(string, m_foreground);
 }
 
-void Console::write_colored(const char* string, Color color) {
-    while (*string != '\0') {
-        emit(*string++, color);
-    }
-}
+void Console::write(const char* string) { emit_string(string, m_foreground); }
+
+void Console::write_colored(const char* string, Color color) { emit_string(string, color); }
 
 void Console::write_blocks(Color color, int count) {
+    if (!m_ready) {
+        return;
+    }
+    draw_cursor(false);
     for (int i = 0; i < count; ++i) {
         emit(CELL_BLOCK, color);
     }
+    draw_cursor(true);
 }
 
 void Console::write_uint(uint64_t value, unsigned base, unsigned width) {
@@ -176,15 +184,15 @@ TextPosition Console::position() const {
     return {text.cursor_line(), text.cursor_column()};
 }
 
-void Console::move_to(TextPosition start, int offset) {
+void Console::move_to(TextPosition start, size_t offset) {
     if (!m_ready) {
         return;
     }
-    const int cell = start.column + offset;
+    const uint64_t cell = static_cast<uint64_t>(start.column) + offset;
+    const uint64_t columns = static_cast<uint64_t>(text.columns());
     draw_cursor(false);
     const uint64_t before = text.view_top();
-    text.set_cursor(start.line + static_cast<uint64_t>(cell / text.columns()),
-                    cell % text.columns());
+    text.set_cursor(start.line + cell / columns, static_cast<int>(cell % columns));
     sync(before);
     draw_cursor(true);
 }

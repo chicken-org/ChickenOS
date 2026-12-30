@@ -40,8 +40,12 @@ void dispatch(const char* line) {
             return;
         }
     }
-    graphics::g_console.write_colored("Unknown command. Try 'help'.\n",
-                                      graphics::Color::Error);
+    using graphics::g_console;
+    g_console.write_colored("chicken: unknown command '", graphics::Color::Error);
+    for (size_t i = 0; i < length; ++i) {
+        g_console.put_char(name[i]);
+    }
+    g_console.write_colored("'. Type 'help'.\n", graphics::Color::Error);
 }
 
 } // namespace

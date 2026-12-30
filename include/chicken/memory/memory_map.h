@@ -43,6 +43,15 @@ size_t memory_map_dropped();
 const Region& memory_map_region(size_t index);
 /** @brief @return Total bytes of usable RAM, saturating. */
 uint64_t memory_map_usable_bytes();
+/** @brief Byte totals by broad class; each saturates. */
+struct MemorySummary {
+    uint64_t usable;      /**< Free RAM. */
+    uint64_t reclaimable; /**< Bootloader reclaimable. */
+    uint64_t other;       /**< Every other region. */
+};
+
+/** @brief @return Totals over the recorded regions. */
+MemorySummary memory_map_summary();
 /** @brief Name a type. @param type Classification. @return Static string. */
 const char* memory_map_type_name(RegionType type);
 

@@ -30,6 +30,10 @@ public:
     bool left();
     /** @brief Move right one. */
     bool right();
+    /** @brief Move to the start of the current or previous word. */
+    bool word_left();
+    /** @brief Move to the start of the next word, or the end of the line. */
+    bool word_right();
     /** @brief Move to the start. */
     void home() { m_cursor = 0; }
     /** @brief Move to the end. */

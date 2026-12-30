@@ -9,6 +9,7 @@
 #include <chicken/graphics/framebuffer.h>
 #include <chicken/kernel/version.h>
 #include <chicken/lib/format.h>
+#include <chicken/lib/human.h>
 #include <chicken/lib/string.h>
 
 namespace chicken::graphics {
@@ -18,7 +19,7 @@ namespace {
 /* --- Internal Constants --- */
 
 constexpr int TEXT_Y = 3;
-constexpr int RIGHT_CELLS = 24; // "[SCROLL -NNN]  HHHH:MM:SS" fits
+constexpr int RIGHT_CELLS = 26; // "[SCROLL -512]  9999:59:59" is 25 cells
 constexpr int RIGHT_MARGIN = 8;
 
 uint64_t shown_seconds = 0;
@@ -39,35 +40,18 @@ int draw_number(int x, uint64_t value) {
     return draw_text(x, buffer, theme::TEXT, theme::SURFACE);
 }
 
-// Appends to a bounded string.
-void append(char* out, size_t capacity, const char* text) {
-    size_t length = strlen(out);
-    while (*text != '\0' && length + 1 < capacity) {
-        out[length++] = *text++;
-    }
-    out[length] = '\0';
-}
-
-void append_number(char* out, size_t capacity, uint64_t value, size_t width) {
-    char buffer[FORMAT_BUFFER_SIZE];
-    format_uint(buffer, sizeof(buffer), value, 10, width);
-    append(out, capacity, buffer);
-}
-
 // Every cell of the region is overwritten, so no clearing pass can flicker.
 void draw_right(uint64_t seconds, int view_offset) {
     char badge[20] = "";
     if (view_offset > 0) {
-        append(badge, sizeof(badge), "[SCROLL -");
-        append_number(badge, sizeof(badge), static_cast<uint64_t>(view_offset), 1);
-        append(badge, sizeof(badge), "]");
+        char lines[FORMAT_BUFFER_SIZE];
+        format_uint(lines, sizeof(lines), static_cast<uint64_t>(view_offset), 10, 1);
+        str_copy(badge, sizeof(badge), "[SCROLL -");
+        str_append(badge, sizeof(badge), lines);
+        str_append(badge, sizeof(badge), "]");
     }
-    char clock[24] = "";
-    append_number(clock, sizeof(clock), seconds / 3600, 2);
-    append(clock, sizeof(clock), ":");
-    append_number(clock, sizeof(clock), (seconds / 60) % 60, 2);
-    append(clock, sizeof(clock), ":");
-    append_number(clock, sizeof(clock), seconds % 60, 2);
+    char clock[HUMAN_BUFFER_SIZE];
+    format_uptime(clock, sizeof(clock), seconds);
 
     const int badge_length = static_cast<int>(strlen(badge));
     const int used = static_cast<int>(strlen(clock)) + (badge_length ? badge_length + 2 : 0);

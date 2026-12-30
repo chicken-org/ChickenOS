@@ -16,14 +16,6 @@ namespace {
 
 /* --- Private Helpers --- */
 
-void copy_line(char (&out)[LINE_CAPACITY], const char* text) {
-    size_t i = 0;
-    for (; text[i] != '\0' && i + 1 < LINE_CAPACITY; ++i) {
-        out[i] = text[i];
-    }
-    out[i] = '\0';
-}
-
 bool is_blank(const char* text) {
     while (*text == ' ') {
         ++text;
@@ -40,7 +32,7 @@ void CommandHistory::push(const char* line) {
     if (is_blank(line) || (m_count > 0 && strcmp(entry(m_count - 1), line) == 0)) {
         return;
     }
-    copy_line(m_entries[(m_first + m_count) % HISTORY_CAPACITY], line);
+    str_copy(m_entries[(m_first + m_count) % HISTORY_CAPACITY], LINE_CAPACITY, line);
     if (m_count < HISTORY_CAPACITY) {
         ++m_count;
     } else {
@@ -53,7 +45,7 @@ const char* CommandHistory::older(const char* draft) {
         return nullptr;
     }
     if (m_back == 0) {
-        copy_line(m_draft, draft);
+        str_copy(m_draft, sizeof(m_draft), draft);
     }
     ++m_back;
     return entry(m_count - m_back);

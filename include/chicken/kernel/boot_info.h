@@ -8,6 +8,7 @@
 #ifndef CHICKEN_KERNEL_BOOT_INFO_H
 #define CHICKEN_KERNEL_BOOT_INFO_H
 
+#include <chicken/arch/x86_64/cpuid.h>
 #include <chicken/graphics/framebuffer.h>
 #include <stdint.h>
 
@@ -16,7 +17,21 @@ namespace chicken::kernel {
 /** @brief Capacity of the copied loader strings, including the NUL. */
 constexpr unsigned BOOT_STRING_CAPACITY = 64;
 
-/** @brief Everything the kernel keeps from the boot loader. */
+/** @brief Firmware that started the loader. */
+enum class Firmware { Unknown, Bios, Uefi32, Uefi64 };
+
+/** @brief @param firmware Kind. @return Display name. */
+constexpr const char* firmware_name(Firmware firmware) {
+    switch (firmware) {
+        case Firmware::Bios: return "BIOS";
+        case Firmware::Uefi32: return "UEFI (32-bit)";
+        case Firmware::Uefi64: return "UEFI (64-bit)";
+        case Firmware::Unknown: break;
+    }
+    return "Unknown";
+}
+
+/** @brief What the kernel learns about the machine at entry. */
 struct BootInfo {
     uint64_t hhdm_offset;                  /**< Virtual address of physical 0. */
     graphics::FramebufferInfo framebuffer; /**< Valid if has_framebuffer. */
@@ -24,6 +39,10 @@ struct BootInfo {
     char bootloader_name[BOOT_STRING_CAPACITY];    /**< Copied: the original is reclaimable. */
     char bootloader_version[BOOT_STRING_CAPACITY]; /**< Copied likewise. */
     uint64_t rsdp_address;                 /**< As provided (HHDM virtual), 0 if absent. */
+    int64_t boot_time;                     /**< Unix time at boot, from the firmware clock. */
+    bool has_boot_time;                    /**< The loader supplied boot_time. */
+    Firmware firmware;                     /**< Unknown if not reported. */
+    arch::CpuInfo cpu;                     /**< From CPUID. */
 };
 
 /**

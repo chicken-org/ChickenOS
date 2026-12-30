@@ -8,10 +8,12 @@
 #ifndef CHICKEN_KERNEL_BANNER_H
 #define CHICKEN_KERNEL_BANNER_H
 
+#include <chicken/kernel/boot_info.h>
+
 namespace chicken::kernel {
 
-/** @brief Print the ASCII logo and version to screen and serial. */
-void print_banner();
+/** @brief Print the logo and a machine summary line to screen and serial. @param info Boot facts. */
+void print_banner(const BootInfo& info);
 
 } // namespace chicken::kernel
 

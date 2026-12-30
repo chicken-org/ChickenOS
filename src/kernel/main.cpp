@@ -93,7 +93,7 @@ extern "C" [[noreturn]] void kernel_main() {
     CHICKEN_ASSERT(info.hhdm_offset != 0);
 
     init_display(info);
-    kernel::print_banner();
+    kernel::print_banner(info);
     kernel::log_result(serial_ok, "COM1 serial");
     kernel::log(LogLevel::Ok, "GDT and IDT loaded");
     kernel::log(LogLevel::Ok, "Limine handoff (base revision 4)");

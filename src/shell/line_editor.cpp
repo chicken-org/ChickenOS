@@ -23,7 +23,7 @@ namespace {
 
 /* --- Internal Constants --- */
 
-constexpr const char* PROMPT = "chicken@os:~$ ";
+constexpr const char* PROMPT = "coop> ";
 
 /* --- Private Helpers --- */
 
@@ -56,7 +56,7 @@ struct Screen {
         start = g_console.position();
         drawn = 0;
     }
-    void place(size_t index) { g_console.move_to(start, static_cast<int>(index)); }
+    void place(size_t index) { g_console.move_to(start, index); }
     // Rewrites only the cells from `from` onward, then restores the cursor.
     void draw(const LineBuffer& line, size_t from) {
         place(from);
@@ -73,7 +73,8 @@ struct Screen {
 
 // Returns true if the key was a scroll binding.
 bool handle_scroll(const KeyEvent& key) {
-    const bool shift = (key.modifiers & KEY_MOD_SHIFT) != 0;
+    const bool shift = (key.modifiers & KEY_MOD_SHIFT) != 0 &&
+                       (key.modifiers & (KEY_MOD_CTRL | KEY_MOD_ALT)) == 0;
     const int page = g_console.rows() > 2 ? g_console.rows() - 2 : 1;
     if (key.type == KEY_PAGE_UP) {
         g_console.scroll_view(page);
@@ -93,6 +94,9 @@ bool handle_scroll(const KeyEvent& key) {
     return true;
 }
 
+// Called only by keys that act, so ignored keys leave a scrolled view alone.
+void snap() { g_console.scroll_to_bottom(); }
+
 void complete(LineBuffer& line, Screen& screen) {
     size_t start = 0;
     if (!completion_word(line.text(), line.cursor(), start)) {
@@ -108,6 +112,10 @@ void complete(LineBuffer& line, Screen& screen) {
             ++matches;
         }
     }
+    if (matches == 0) {
+        return;
+    }
+    snap();
     if (matches == 1) {
         const size_t from = line.cursor();
         for (const char* rest = match + length; *rest != '\0'; ++rest) {
@@ -119,7 +127,7 @@ void complete(LineBuffer& line, Screen& screen) {
             line.insert(' ');
         }
         screen.draw(line, from);
-    } else if (matches > 1) {
+    } else {
         screen.place(line.length());
         g_console.put_char('\n');
         for (size_t i = 0; i < command_count(); ++i) {
@@ -135,8 +143,17 @@ void complete(LineBuffer& line, Screen& screen) {
 
 void recall(LineBuffer& line, Screen& screen, const char* entry) {
     if (entry != nullptr) {
+        snap();
         line.set(entry);
         screen.draw(line, 0);
+    }
+}
+
+// The cursor moved: show it.
+void follow(const LineBuffer& line, Screen& screen, bool moved) {
+    if (moved) {
+        snap();
+        screen.place(line.cursor());
     }
 }
 
@@ -155,29 +172,39 @@ bool read_line(LineBuffer& line) {
         if (handle_scroll(key)) {
             continue; // the draft stays untouched
         }
-        g_console.scroll_to_bottom();
-
-        if (key.modifiers & KEY_MOD_CTRL) {
+        // AltGr arrives as Ctrl+Alt, so shortcuts require Ctrl without Alt.
+        const bool ctrl = (key.modifiers & KEY_MOD_CTRL) != 0 &&
+                          (key.modifiers & KEY_MOD_ALT) == 0;
+        if (ctrl && key.type == KEY_CHAR) {
             const char letter = static_cast<char>(key.ascii | 0x20);
-            if (key.type == KEY_CHAR && letter == 'c') {
+            if (letter == 'c') {
+                snap();
                 screen.place(line.length());
                 g_console.write("^C\n");
                 g_history.reset_navigation();
                 return false;
             }
-            if (key.type == KEY_CHAR && letter == 'l') {
+            if (letter == 'l') {
+                snap();
                 g_console.new_page();
                 screen.prompt();
                 screen.draw(line, 0);
             }
-            if (key.type == KEY_CHAR) {
-                continue; // other Ctrl combinations type nothing
-            }
+            continue; // other Ctrl combinations type nothing
+        }
+
+        // Modified vertical and line-end keys are unbound: they must not fall
+        // through to history or cursor movement.
+        if ((key.modifiers & (KEY_MOD_CTRL | KEY_MOD_ALT)) != 0 &&
+            (key.type == KEY_UP || key.type == KEY_DOWN || key.type == KEY_HOME ||
+             key.type == KEY_END)) {
+            continue;
         }
 
         const size_t before = line.cursor();
         switch (key.type) {
             case KEY_ENTER:
+                snap();
                 screen.place(line.length());
                 // A line that exactly fills its row is already on a fresh one.
                 g_console.ensure_line_start();
@@ -185,23 +212,30 @@ bool read_line(LineBuffer& line) {
                 return true;
             case KEY_CHAR:
                 if (!(key.modifiers & KEY_MOD_ALT) && line.insert(key.ascii)) {
+                    snap();
                     screen.draw(line, before);
                 }
                 break;
             case KEY_BACKSPACE:
                 if (line.backspace()) {
+                    snap();
                     screen.draw(line, line.cursor());
                 }
                 break;
             case KEY_DELETE:
                 if (line.erase()) {
+                    snap();
                     screen.draw(line, before);
                 }
                 break;
-            case KEY_LEFT: line.left(); screen.place(line.cursor()); break;
-            case KEY_RIGHT: line.right(); screen.place(line.cursor()); break;
-            case KEY_HOME: line.home(); screen.place(line.cursor()); break;
-            case KEY_END: line.end(); screen.place(line.cursor()); break;
+            case KEY_LEFT:
+                follow(line, screen, ctrl ? line.word_left() : line.left());
+                break;
+            case KEY_RIGHT:
+                follow(line, screen, ctrl ? line.word_right() : line.right());
+                break;
+            case KEY_HOME: line.home(); follow(line, screen, line.cursor() != before); break;
+            case KEY_END: line.end(); follow(line, screen, line.cursor() != before); break;
             case KEY_UP: recall(line, screen, g_history.older(line.text())); break;
             case KEY_DOWN: recall(line, screen, g_history.newer()); break;
             case KEY_TAB: complete(line, screen); break;

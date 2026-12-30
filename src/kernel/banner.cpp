@@ -9,6 +9,9 @@
 #include <chicken/graphics/console.h>
 #include <chicken/kernel/banner.h>
 #include <chicken/kernel/version.h>
+#include <chicken/lib/human.h>
+#include <chicken/lib/string.h>
+#include <chicken/memory/memory_map.h>
 
 namespace chicken::kernel {
 
@@ -17,24 +20,39 @@ namespace {
 /* --- Internal Constants --- */
 
 const char* const LOGO =
-    "   ____ _     _      _               ___  ____\n"
-    "  / ___| |__ (_) ___| | _____ _ __  / _ \\/ ___|\n"
-    " | |   | '_ \\| |/ __| |/ / _ \\ '_ \\| | | \\___ \\\n"
-    " | |___| | | | | (__|   <  __/ | | | |_| |___) |\n"
-    "  \\____|_| |_|_|\\___|_|\\_\\___|_| |_|\\___/|____/\n";
+    "   ___ _    _    _            ___  ___\n"
+    "  / __| |_ (_)__| |_____ _ _ / _ \\/ __|\n"
+    " | (__| ' \\| / _| / / -_) ' \\ (_) \\__ \\\n"
+    "  \\___|_||_|_\\__|_\\_\\___|_||_\\___/|___/\n";
 
-const char* const VERSION_LINE =
-    "  ChickenOS v" CHICKEN_VERSION " (" CHICKEN_ARCH ")\n\n";
+const char* const RULE = " >o)----------------------------------------\n";
+
+/* --- Private Helpers --- */
+
+void emit(const char* text, graphics::Color color) {
+    serial_write(text);
+    graphics::g_console.write_colored(text, color);
+}
 
 } // namespace
 
 /* --- Public API --- */
 
-void print_banner() {
-    serial_write(LOGO);
-    serial_write(VERSION_LINE);
-    graphics::g_console.write_colored(LOGO, graphics::Color::Accent);
-    graphics::g_console.write_colored(VERSION_LINE, graphics::Color::Info);
+void print_banner(const BootInfo& info) {
+    using graphics::Color;
+    char ram[HUMAN_BUFFER_SIZE];
+    format_bytes_human(ram, sizeof(ram), memory::memory_map_usable_bytes());
+
+    emit(LOGO, Color::Accent);
+    emit(RULE, Color::Accent);
+    // ASCII separators: the font covers printable ASCII only.
+    emit(" ChickenOS v" CHICKEN_VERSION " - " CHICKEN_ARCH " | ", Color::Text);
+    emit(firmware_name(info.firmware), Color::Info);
+    emit(" | ", Color::Text);
+    emit(info.cpu.brand[0] != '\0' ? info.cpu.brand : info.cpu.vendor, Color::Info);
+    emit(" | ", Color::Text);
+    emit(ram, Color::Info);
+    emit(" RAM\n\n", Color::Text);
 }
 
 } // namespace chicken::kernel

@@ -61,16 +61,20 @@ size_t memory_map_dropped() { return dropped_count; }
 
 const Region& memory_map_region(size_t index) { return regions[index]; }
 
-uint64_t memory_map_usable_bytes() {
-    uint64_t total = 0;
+MemorySummary memory_map_summary() {
+    MemorySummary summary{};
     for (size_t i = 0; i < region_count; ++i) {
-        if (regions[i].type == RegionType::Usable) {
-            const uint64_t length = regions[i].length;
-            total = length > UINT64_MAX - total ? UINT64_MAX : total + length;
-        }
+        uint64_t& total = regions[i].type == RegionType::Usable ? summary.usable
+                          : regions[i].type == RegionType::BootloaderReclaimable
+                              ? summary.reclaimable
+                              : summary.other;
+        const uint64_t length = regions[i].length;
+        total = length > UINT64_MAX - total ? UINT64_MAX : total + length;
     }
-    return total;
+    return summary;
 }
+
+uint64_t memory_map_usable_bytes() { return memory_map_summary().usable; }
 
 const char* memory_map_type_name(RegionType type) {
     switch (type) {

@@ -8,11 +8,20 @@
 #ifndef CHICKEN_KERNEL_LOG_H
 #define CHICKEN_KERNEL_LOG_H
 
+#include <chicken/graphics/palette.h>
+#include <stddef.h>
+
 namespace chicken::kernel {
 
 /** @brief Severity tag shown before a message. */
 enum class LogLevel { Ok, Info, Warn, Fail };
 
+/** @brief @param level Severity. @return Tag text, padded to a common width. */
+const char* log_tag(LogLevel level);
+/** @brief @param level Severity. @return Tag colour. */
+graphics::Color log_color(LogLevel level);
+/** @brief Recognise a tag at the start of a line. @param line Text. @param level Set on success. @return Tag length, or 0. */
+size_t log_tag_match(const char* line, LogLevel& level);
 /** @brief Write "[TAG] message". @param level Severity. @param message Text. */
 void log(LogLevel level, const char* message);
 /** @brief Log OK or FAIL from a result. @param success Result. @param message Text. @return success. */

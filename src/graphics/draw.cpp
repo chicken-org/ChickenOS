@@ -22,19 +22,20 @@ void Framebuffer::draw_rect(int x, int y, int width, int height, uint32_t color)
 }
 
 void Framebuffer::draw_line(int x0, int y0, int x1, int y1, uint32_t color) {
-    // Bresenham: integer only, works in every octant.
-    const int dx = x1 > x0 ? x1 - x0 : x0 - x1;
-    const int dy = y1 > y0 ? y0 - y1 : y1 - y0;
+    // Bresenham: integer only, works in every octant. The terms are 64-bit
+    // because differences of far-apart endpoints do not fit in int.
+    const int64_t dx = x1 > x0 ? static_cast<int64_t>(x1) - x0 : static_cast<int64_t>(x0) - x1;
+    const int64_t dy = y1 > y0 ? static_cast<int64_t>(y0) - y1 : static_cast<int64_t>(y1) - y0;
     const int step_x = x0 < x1 ? 1 : -1;
     const int step_y = y0 < y1 ? 1 : -1;
-    int error = dx + dy;
+    int64_t error = dx + dy;
 
     for (;;) {
         put_pixel(x0, y0, color);
         if (x0 == x1 && y0 == y1) {
             return;
         }
-        const int doubled = 2 * error;
+        const int64_t doubled = 2 * error;
         if (doubled >= dy) {
             error += dy;
             x0 += step_x;

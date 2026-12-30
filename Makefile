@@ -36,7 +36,7 @@ COMMON := -ffreestanding -fno-stack-protector -nostdlib -mno-red-zone \
           -mno-sse -mno-sse2 -mno-mmx -mno-80387 -mcmodel=kernel \
           -fno-pie -fno-pic -fcf-protection=none -fno-omit-frame-pointer \
           -fno-optimize-sibling-calls -fno-asynchronous-unwind-tables \
-          -fno-tree-loop-distribute-patterns -Wall -Wextra -O2 -g -MMD -MP \
+          -fno-tree-loop-distribute-patterns -Wall -Wextra -Wshadow -Wundef -O2 -g -MMD -MP \
           -Iinclude -isystem third_party/limine
 CFLAGS   := -std=c11 $(COMMON)
 CXXFLAGS := -std=c++20 $(COMMON) -fno-exceptions -fno-rtti -fno-use-cxa-atexit \
@@ -58,16 +58,19 @@ QEMU_FLAGS := -cdrom $(ISO) -serial stdio -m 256M
 # Host tests. Kernel libc names are renamed so they do not collide with the
 # host C library or the sanitizer interceptors.
 TEST_BIN   := $(BUILD)/tests/run_tests
-TEST_FLAGS := -g -O1 -Wall -Wextra -Iinclude -fno-builtin \
+TEST_FLAGS := -g -O1 -Wall -Wextra -Wshadow -Wundef -Iinclude -fno-builtin \
               -fsanitize=address,undefined -fno-sanitize-recover=all \
               $(foreach f,memcpy memset memmove memcmp strlen strcmp strncmp,-D$(f)=ck_$(f))
 TEST_C_SRCS   := src/lib/memory.c src/lib/string.c src/lib/format.c \
-                 src/drivers/keymap.c src/drivers/scancode.c
+                 src/drivers/keymap.c src/drivers/scancode.c \
+                 src/lib/human.c src/lib/calendar.c
 TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/early_allocator.cpp \
                  src/memory/hhdm.cpp src/graphics/framebuffer_validate.cpp \
                  src/kernel/log_buffer.cpp src/kernel/backtrace.cpp \
                  src/graphics/scrollback.cpp src/shell/line_buffer.cpp \
                  src/shell/history.cpp src/shell/completion.cpp \
+                 src/graphics/font.cpp \
+                 src/arch/x86_64/cpuid.cpp src/kernel/log_tags.cpp \
                  $(sort $(wildcard tests/*.cpp))
 TEST_OBJS := $(patsubst %,$(BUILD)/tests/%.o,$(TEST_C_SRCS) $(TEST_CXX_SRCS))
 

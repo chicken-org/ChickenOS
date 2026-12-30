@@ -28,6 +28,22 @@ size_t strlen(const char* text);
 int strcmp(const char* a, const char* b);
 /** @brief Compare at most count characters. @param a First. @param b Second. @param count Limit. @return <0, 0 or >0. */
 int strncmp(const char* a, const char* b, size_t count);
+/**
+ * @brief Copy a string into a bounded buffer, truncating if needed.
+ * @param dest     Target, NUL-terminated whenever capacity > 0. May be NULL.
+ * @param capacity Size of dest in bytes.
+ * @param src      Source; NULL counts as empty.
+ * @return Length of the string now in dest.
+ */
+size_t str_copy(char* dest, size_t capacity, const char* src);
+/**
+ * @brief Append to a bounded string, truncating if needed.
+ * @param dest     NUL-terminated target. May be NULL.
+ * @param capacity Size of dest in bytes.
+ * @param src      Source; NULL counts as empty.
+ * @return Length of the string now in dest.
+ */
+size_t str_append(char* dest, size_t capacity, const char* src);
 
 #ifdef __cplusplus
 }

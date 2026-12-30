@@ -12,9 +12,13 @@
 
 namespace chicken::shell {
 
+/** @brief Heading a command is listed under by help. */
+enum class Category { System, Console, Fun, Power };
+
 /** @brief One dispatch table entry. */
 struct Command {
     const char* name;                 /**< Word typed by the user. */
+    Category category;                /**< help heading. */
     const char* help;                 /**< One-line description. */
     void (*handler)(const char* args); /**< Receives text after the name. */
 };
@@ -40,6 +44,8 @@ void command_info(const char* args);
 void command_memmap(const char* args);
 /** @brief Show time since boot. @param args Unused. */
 void command_uptime(const char* args);
+/** @brief Show the current UTC date and time. @param args Unused. */
+void command_date(const char* args);
 /** @brief Print the kernel log buffer. @param args Unused. */
 void command_dmesg(const char* args);
 /** @brief List recent commands. @param args Unused. */

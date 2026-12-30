@@ -40,5 +40,9 @@ void test_scrollback();
 void test_scancode();
 /** @brief Line buffer, history and completion. */
 void test_shell_logic();
+/** @brief Bounded strings, formatting, dates, word jumps and font. */
+void test_text_logic();
+/** @brief CPUID, dates, log tags and memory totals. */
+void test_identity();
 
 #endif /* CHICKEN_TESTS_TEST_H */

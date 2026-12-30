@@ -6,6 +6,7 @@
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
 #include <chicken/kernel/boot_info.h>
+#include <chicken/lib/string.h>
 #include <chicken/memory/memory_map.h>
 #include <limine.h>
 
@@ -33,6 +34,10 @@ LIMINE_REQUEST limine_bootloader_info_request loader_request = {
     .id = LIMINE_BOOTLOADER_INFO_REQUEST_ID, .revision = 0, .response = nullptr};
 LIMINE_REQUEST limine_rsdp_request rsdp_request = {
     .id = LIMINE_RSDP_REQUEST_ID, .revision = 0, .response = nullptr};
+LIMINE_REQUEST limine_firmware_type_request firmware_request = {
+    .id = LIMINE_FIRMWARE_TYPE_REQUEST_ID, .revision = 0, .response = nullptr};
+LIMINE_REQUEST limine_date_at_boot_request date_request = {
+    .id = LIMINE_DATE_AT_BOOT_REQUEST_ID, .revision = 0, .response = nullptr};
 
 __attribute__((used, section(".limine_requests_end"))) static volatile uint64_t
     requests_end[] = LIMINE_REQUESTS_END_MARKER;
@@ -44,14 +49,6 @@ namespace {
 BootInfo info;
 
 /* --- Private Helpers --- */
-
-void copy_string(char (&out)[BOOT_STRING_CAPACITY], const char* text) {
-    unsigned i = 0;
-    for (; text != nullptr && text[i] != '\0' && i + 1 < BOOT_STRING_CAPACITY; ++i) {
-        out[i] = text[i];
-    }
-    out[i] = '\0';
-}
 
 memory::RegionType region_type(uint64_t type) {
     using memory::RegionType;
@@ -75,6 +72,15 @@ void read_memory_map(const limine_memmap_response& response) {
         memory::memory_map_add({entry->base, entry->length, region_type(entry->type)});
     }
     memory::memory_map_sort();
+}
+
+Firmware firmware_kind(uint64_t type) {
+    switch (type) {
+        case LIMINE_FIRMWARE_TYPE_X86BIOS: return Firmware::Bios;
+        case LIMINE_FIRMWARE_TYPE_EFI32: return Firmware::Uefi32;
+        case LIMINE_FIRMWARE_TYPE_EFI64: return Firmware::Uefi64;
+        default: return Firmware::Unknown;
+    }
 }
 
 // Takes the first mode that passes validation; others may be unusable.
@@ -115,12 +121,21 @@ bool boot_read_info(BootInfo& out) {
         read_framebuffer(*fb);
     }
     if (const limine_bootloader_info_response* loader = loader_request.response) {
-        copy_string(info.bootloader_name, loader->name);
-        copy_string(info.bootloader_version, loader->version);
+        str_copy(info.bootloader_name, sizeof(info.bootloader_name), loader->name);
+        str_copy(info.bootloader_version, sizeof(info.bootloader_version),
+                 loader->version);
     }
     if (const limine_rsdp_response* rsdp = rsdp_request.response) {
         info.rsdp_address = reinterpret_cast<uint64_t>(rsdp->address);
     }
+    if (const limine_date_at_boot_response* date = date_request.response) {
+        info.boot_time = date->timestamp;
+        info.has_boot_time = true;
+    }
+    if (const limine_firmware_type_response* firmware = firmware_request.response) {
+        info.firmware = firmware_kind(firmware->firmware_type);
+    }
+    arch::cpu_detect(info.cpu);
     out = info;
     return true;
 }
