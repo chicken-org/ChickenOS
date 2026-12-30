@@ -16,8 +16,18 @@ Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
    loader's responses into `BootInfo` (no other file sees Limine types).
 4. Console, early allocator, PIC, PIT and keyboard follow; then `sti` and the shell.
 
-The kernel requests base revision 4. Upstream now lists revisions 0-5 as
-deprecated, so moving to revision 6 is worth scheduling.
+The kernel requests base revision 4, although upstream lists revisions 0-5 as
+deprecated. Revision 5 and later hand over with the local APIC's LINT0 masked,
+so the legacy PIC delivers nothing. Disabling the APIC through `IA32_APIC_BASE`
+was tried and does not help in QEMU. Moving to revision 6 therefore belongs with
+page table support: map the APIC registers and set LINT0 to ExtINT.
+
+## Console and input
+
+`scrollback.cpp` holds the text as cells and knows nothing about pixels;
+`console.cpp` draws it. `scancode.c` turns bytes into `KeyEvent`s without port
+I/O. Both are covered by host tests. The status bar is drawn only from the
+shell's wait loop, never from an interrupt.
 
 ## Address space
 
@@ -36,7 +46,7 @@ reusing any of it.
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
 to vectors 32-47. Every stub builds the same `InterruptFrame`.
 
-## Known limits in v0.1.1
+## Known limits in v0.1.1.1
 
 - No guard page under the stack and no TSS/IST1 for double faults.
 - `delete` does not reclaim memory.
@@ -51,6 +61,7 @@ to vectors 32-47. Every stub builds the same `InterruptFrame`.
 2. Physical frame allocator fed by `memory_map`.
 3. Own page tables: W^X, guard pages, `CR0.WP` and `EFER.NXE` checked and set.
 4. Kernel heap replacing the early allocator behind `operator new`.
+5. Map the local APIC, then move to Limine base revision 6.
 
 Later: mouse and back buffer (v0.3), `gui/` compositor (v0.4), storage, FAT32,
 syscalls and multitasking (v0.5). `BootInfo::rsdp_address` is saved for ACPI.

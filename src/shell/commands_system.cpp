@@ -55,7 +55,7 @@ void command_info(const char*) {
 
 void command_memmap(const char*) {
     g_console.write_colored("Base               Length             Type\n",
-                            graphics::theme::INFO);
+                            graphics::Color::Info);
     for (size_t i = 0; i < memory::memory_map_count(); ++i) {
         const memory::Region& region = memory::memory_map_region(i);
         g_console.write("0x");

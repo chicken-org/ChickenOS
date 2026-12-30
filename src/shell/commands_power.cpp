@@ -43,7 +43,7 @@ void command_reboot(const char*) {
 
 void command_halt(const char*) {
     graphics::g_console.write_colored("System halted. It is safe to power off.\n",
-                                      graphics::theme::SUCCESS);
+                                      graphics::Color::Success);
     cpu_halt_forever();
 }
 

@@ -42,6 +42,8 @@ void command_memmap(const char* args);
 void command_uptime(const char* args);
 /** @brief Print the kernel log buffer. @param args Unused. */
 void command_dmesg(const char* args);
+/** @brief List recent commands. @param args Unused. */
+void command_history(const char* args);
 /** @brief Trigger a divide error. @param args Unused. */
 void command_panic(const char* args);
 /** @brief Reset the machine. @param args Unused. */

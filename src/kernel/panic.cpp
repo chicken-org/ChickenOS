@@ -61,8 +61,8 @@ void begin_screen() {
     }
     panicking = true;
 
-    g_console.set_colors(theme::TEXT, theme::SURFACE);
-    g_console.clear();
+    g_console.set_colors(Color::Text, Color::Surface);
+    g_console.clear(); // also drops any scrolled view: a panic is always visible
     if (g_framebuffer.ready()) {
         const int width = static_cast<int>(g_framebuffer.info().width);
         g_framebuffer.fill_rect(0, 0, width, STATUS_BAR_HEIGHT, theme::ERROR);

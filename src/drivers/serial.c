@@ -55,6 +55,7 @@ bool serial_init(void) {
     }
     serial_ready = (inb(COM1) == 0xAE);
     outb(COM1 + 4, 0x0F); /* normal mode: DTR, RTS, OUT1, OUT2 */
+    drain_receiver();     /* nothing from the self-test stays behind */
     return serial_ready;
 }
 

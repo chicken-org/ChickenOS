@@ -1,14 +1,14 @@
 /**
  * @file    include/chicken/drivers/keyboard.h
  * @brief   PS/2 keyboard input.
- * @usage   IRQ1 fills a ring buffer that the shell drains.
+ * @usage   IRQ1 queues key events that the shell drains.
  *
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
 #ifndef CHICKEN_DRIVERS_KEYBOARD_H
 #define CHICKEN_DRIVERS_KEYBOARD_H
 
-#include <chicken/lib/types.h>
+#include <chicken/drivers/scancode.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,10 +23,10 @@ typedef enum {
 
 /** @brief Initialise the controller and unmask IRQ1. @return Status. */
 keyboard_status_t keyboard_init(void);
-/** @brief IRQ1 handler: read one scancode. */
+/** @brief IRQ1 handler: read one byte and queue any event. */
 void keyboard_handle_irq(void);
-/** @brief Take one buffered character. @param out Destination. @return false if empty. */
-bool keyboard_try_read(char* out);
+/** @brief Take one queued event (single consumer). @param out Destination. @return false if empty. */
+bool keyboard_try_read_event(KeyEvent* out);
 
 #ifdef __cplusplus
 }

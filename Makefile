@@ -28,9 +28,8 @@ KERNEL  := $(BUILD)/chickenos.elf
 ISO     := $(BUILD)/chickenos.iso
 ISODIR  := $(BUILD)/isodir
 
-# Limine binary release. For reproducible builds set LIMINE_URL to a tag, e.g.
-# .../releases/download/v12.12.0/limine-binary.tar.gz
-LIMINE_URL ?= https://github.com/Limine-Bootloader/Limine/releases/latest/download/limine-binary.tar.gz
+# Limine binary release, pinned for reproducible builds.
+LIMINE_URL ?= https://github.com/Limine-Bootloader/Limine/releases/download/v12.12.0/limine-binary.tar.gz
 LIMINE_DIR ?= $(BUILD)/limine
 
 COMMON := -ffreestanding -fno-stack-protector -nostdlib -mno-red-zone \
@@ -63,10 +62,12 @@ TEST_FLAGS := -g -O1 -Wall -Wextra -Iinclude -fno-builtin \
               -fsanitize=address,undefined -fno-sanitize-recover=all \
               $(foreach f,memcpy memset memmove memcmp strlen strcmp strncmp,-D$(f)=ck_$(f))
 TEST_C_SRCS   := src/lib/memory.c src/lib/string.c src/lib/format.c \
-                 src/drivers/keymap.c
+                 src/drivers/keymap.c src/drivers/scancode.c
 TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/early_allocator.cpp \
                  src/memory/hhdm.cpp src/graphics/framebuffer_validate.cpp \
                  src/kernel/log_buffer.cpp src/kernel/backtrace.cpp \
+                 src/graphics/scrollback.cpp src/shell/line_buffer.cpp \
+                 src/shell/history.cpp src/shell/completion.cpp \
                  $(sort $(wildcard tests/*.cpp))
 TEST_OBJS := $(patsubst %,$(BUILD)/tests/%.o,$(TEST_C_SRCS) $(TEST_CXX_SRCS))
 

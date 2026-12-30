@@ -33,8 +33,8 @@ const char* const VERSION_LINE =
 void print_banner() {
     serial_write(LOGO);
     serial_write(VERSION_LINE);
-    graphics::g_console.write_colored(LOGO, graphics::theme::ACCENT);
-    graphics::g_console.write_colored(VERSION_LINE, graphics::theme::INFO);
+    graphics::g_console.write_colored(LOGO, graphics::Color::Accent);
+    graphics::g_console.write_colored(VERSION_LINE, graphics::Color::Info);
 }
 
 } // namespace chicken::kernel

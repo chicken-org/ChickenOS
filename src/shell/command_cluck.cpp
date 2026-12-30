@@ -39,8 +39,8 @@ const char* const QUOTES[] = {
 
 void command_cluck(const char*) {
     const size_t count = sizeof(QUOTES) / sizeof(QUOTES[0]);
-    graphics::g_console.write_colored(CHICKEN, graphics::theme::ACCENT);
-    graphics::g_console.write_colored(QUOTES[pit_ticks() % count], graphics::theme::INFO);
+    graphics::g_console.write_colored(CHICKEN, graphics::Color::Accent);
+    graphics::g_console.write_colored(QUOTES[pit_ticks() % count], graphics::Color::Info);
     graphics::g_console.put_char('\n');
 }
 

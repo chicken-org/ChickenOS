@@ -109,6 +109,7 @@ ps2_status_t ps2_init(void) {
     if (have_config) {
         clean &= write_config((uint8_t)(config & ~CONFIG_IRQ1));
     }
+    flush_output(); /* a key pressed during boot must not pose as the ACK */
     clean &= write_port(DATA_PORT, KEYBOARD_ENABLE_SCANNING) && read_data(&reply) &&
              reply == KEYBOARD_ACK;
     if (have_config) {

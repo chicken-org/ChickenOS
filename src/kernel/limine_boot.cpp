@@ -18,6 +18,9 @@
 __attribute__((used, section(".limine_requests_start"))) static volatile uint64_t
     requests_start[] = LIMINE_REQUESTS_START_MARKER;
 
+// Deliberately 4. From revision 5 the local APIC arrives with LINT0 masked,
+// which cuts off the 8259 PIC (timer and keyboard). Raising this needs the APIC
+// registers mapped so that LINT0 can be unmasked.
 LIMINE_REQUEST uint64_t base_revision[] = LIMINE_BASE_REVISION(4);
 
 LIMINE_REQUEST limine_framebuffer_request framebuffer_request = {

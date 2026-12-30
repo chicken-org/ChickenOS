@@ -17,16 +17,16 @@ namespace chicken::kernel {
 void log(LogLevel level, const char* message) {
     using namespace graphics;
     const char* tag = "[INFO] ";
-    uint32_t color = theme::INFO;
+    Color color = Color::Info;
     if (level == LogLevel::Ok) {
         tag = "[OK]   ";
-        color = theme::SUCCESS;
+        color = Color::Success;
     } else if (level == LogLevel::Warn) {
         tag = "[WARN] ";
-        color = theme::ACCENT;
+        color = Color::Accent;
     } else if (level == LogLevel::Fail) {
         tag = "[FAIL] ";
-        color = theme::ERROR;
+        color = Color::Error;
     }
 
     log_buffer_append(tag);

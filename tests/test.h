@@ -34,4 +34,11 @@ void test_memory_management();
 /** @brief Framebuffer validation, log ring and backtrace. */
 void test_kernel_logic();
 
+/** @brief Scrollback ring and view. */
+void test_scrollback();
+/** @brief Scancode decoder. */
+void test_scancode();
+/** @brief Line buffer, history and completion. */
+void test_shell_logic();
+
 #endif /* CHICKEN_TESTS_TEST_H */

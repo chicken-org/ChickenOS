@@ -15,10 +15,6 @@ namespace chicken::shell {
 
 namespace {
 
-/* --- Internal Constants --- */
-
-constexpr size_t LINE_CAPACITY = 256;
-
 /* --- Private Helpers --- */
 
 const char* skip_spaces(const char* text) {
@@ -45,7 +41,7 @@ void dispatch(const char* line) {
         }
     }
     graphics::g_console.write_colored("Unknown command. Try 'help'.\n",
-                                      graphics::theme::ERROR);
+                                      graphics::Color::Error);
 }
 
 } // namespace
@@ -53,12 +49,11 @@ void dispatch(const char* line) {
 /* --- Public API --- */
 
 void run() {
-    char line[LINE_CAPACITY];
+    static LineBuffer line;
     for (;;) {
-        graphics::g_console.ensure_line_start();
-        graphics::g_console.write_colored("chicken@os:~$ ", graphics::theme::ACCENT);
-        read_line(line, sizeof(line));
-        dispatch(line);
+        if (read_line(line)) {
+            dispatch(line.text());
+        }
     }
 }
 

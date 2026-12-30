@@ -15,6 +15,9 @@ int main() {
     test_format_and_keymap();
     test_memory_management();
     test_kernel_logic();
+    test_scrollback();
+    test_scancode();
+    test_shell_logic();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
