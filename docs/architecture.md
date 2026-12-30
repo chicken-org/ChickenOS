@@ -58,6 +58,22 @@ The page tables, the memory map responses and other loader data live in
 *bootloader reclaimable* memory. v0.2 must build its own page tables before
 reusing any of it.
 
+## Memory map
+
+`limine_boot.cpp` copies the loader's entries into a fixed table and
+`kernel_main` runs `memory_map_sanitize()` before anything reads it.
+`sanitizer.cpp` works on page frame numbers, so nothing can wrap:
+
+- Usable and bootloader-reclaimable ranges shrink to whole 4 KiB pages. All
+  other types grow to cover every page they touch.
+- Where claims overlap, the first type in this list wins: bad memory, reserved,
+  ACPI NVS, reserved (mapped), framebuffer, executable and modules, ACPI
+  reclaimable, bootloader reclaimable, usable.
+- Touching regions of one type are merged. The result is sorted and disjoint.
+
+The table holds 256 regions. Splits that do not fit are left out of the map (so
+never allocated) and counted as dropped.
+
 ## Interrupts
 
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
@@ -78,11 +94,13 @@ Every other vector runs on the current stack. `RSP0`-`RSP2` stay zero until ther
 is a ring 3. Chicken Panic only follows `RBP` inside one of the three known
 stacks (`stack_region.cpp`).
 
-## Known limits in v0.2.0
+## Known limits in v0.2.1
 
 - No guard pages: an overflow of the kernel stack silently overwrites `.bss`
   instead of faulting, and the IST stacks are adjacent to each other.
 - `delete` does not reclaim memory.
+- If the loader reported more than 256 regions, the extra ones are ignored before
+  sanitizing, so an overlap with one of them would go unnoticed.
 - One CPU core; legacy PIC, PIT and PS/2 only.
 - Scrolling reads back from the framebuffer, which can be slow on real hardware
   until double buffering arrives.
@@ -90,7 +108,7 @@ stacks (`stack_region.cpp`).
 
 ## Rest of v0.2
 
-1. Physical frame allocator fed by `memory_map`.
+1. Physical frame allocator fed by the sanitized memory map.
 2. Own page tables: W^X, guard pages, `CR0.WP` and `EFER.NXE` checked and set.
 3. Kernel heap replacing the early allocator behind `operator new`.
 4. Map the local APIC, then move to Limine base revision 6.

@@ -21,6 +21,8 @@
 #include <chicken/kernel/ctor_probe.h>
 #include <chicken/kernel/log.h>
 #include <chicken/kernel/panic.h>
+#include <chicken/lib/format.h>
+#include <chicken/lib/string.h>
 #include <chicken/memory/early_allocator.h>
 #include <chicken/memory/hhdm.h>
 #include <chicken/memory/memory_map.h>
@@ -42,8 +44,24 @@ void init_display(const kernel::BootInfo& info) {
     graphics::draw_status_bar();
 }
 
+void log_sanitized_map() {
+    const memory::SanitizeStats& stats = memory::memory_map_sanitize_stats();
+    char raw[FORMAT_BUFFER_SIZE];
+    char final_count[FORMAT_BUFFER_SIZE];
+    format_uint(raw, sizeof(raw), stats.raw_count, 10, 1);
+    format_uint(final_count, sizeof(final_count), stats.final_count, 10, 1);
+    char text[80];
+    str_copy(text, sizeof(text), "Memory map sanitized (");
+    const char* const parts[] = {raw, " -> ", final_count, " regions)"};
+    for (const char* part : parts) {
+        str_append(text, sizeof(text), part);
+    }
+    kernel::log_result(memory::memory_map_is_sanitized(), text);
+}
+
 void init_memory() {
     kernel::log_result(memory::memory_map_count() > 0, "Memory map parsed");
+    log_sanitized_map();
     if (memory::memory_map_dropped() > 0) {
         kernel::log(LogLevel::Warn, "Memory map full: some regions were dropped");
     }
@@ -87,6 +105,8 @@ extern "C" [[noreturn]] void kernel_main() {
     }
     memory::set_hhdm_offset(info.hhdm_offset);
     CHICKEN_ASSERT(info.hhdm_offset != 0);
+    // Before any reader: the banner already reports usable RAM.
+    memory::memory_map_sanitize();
 
     init_display(info);
     kernel::print_banner(info);

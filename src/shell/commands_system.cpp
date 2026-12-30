@@ -66,6 +66,14 @@ void write_date(int64_t timestamp) {
     g_console.write(text);
 }
 
+void count_row(const char* name, uint64_t value) {
+    g_console.write("  ");
+    g_console.write_colored(name, graphics::Color::Info);
+    pad(strlen(name), TOTAL_WIDTH);
+    g_console.write_uint(value);
+    g_console.put_char('\n');
+}
+
 void total(const char* name, uint64_t bytes) {
     g_console.write("  ");
     g_console.write_colored(name, graphics::Color::Info);
@@ -194,11 +202,16 @@ void command_memmap(const char*) {
 
     const memory::MemorySummary summary = memory::memory_map_summary();
     g_console.write_colored(RULE, graphics::Color::Accent);
-    g_console.write("  ");
-    g_console.write_colored("Regions", graphics::Color::Info);
-    pad(7, TOTAL_WIDTH);
-    g_console.write_uint(memory::memory_map_count());
-    g_console.put_char('\n');
+    const memory::SanitizeStats& stats = memory::memory_map_sanitize_stats();
+    count_row("Raw regions", stats.raw_count);
+    count_row("Sanitized regions", memory::memory_map_count());
+    if (stats.overlaps_resolved > 0) {
+        count_row("Overlaps resolved", stats.overlaps_resolved);
+    }
+    count_row("Merged", stats.merged_count);
+    if (memory::memory_map_dropped() > 0) {
+        count_row("Dropped", memory::memory_map_dropped());
+    }
     total("Usable", summary.usable);
     total("Bootloader Reclaimable", summary.reclaimable);
     total("Reserved/Other", summary.other);

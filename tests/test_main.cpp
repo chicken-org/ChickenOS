@@ -22,6 +22,7 @@ int main() {
     test_identity();
     test_diagnostics();
     test_tss();
+    test_sanitizer();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

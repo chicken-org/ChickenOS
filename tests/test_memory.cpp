@@ -19,8 +19,7 @@ void test_memory_management() {
     CHECK(memory_map_add({UINT64_MAX - 10, 100, RegionType::Reserved}));
     CHECK(memory_map_region(0).length == 10); // clamped, cannot wrap
     CHECK(memory_map_add({0x1000, 0x2000, RegionType::Usable}));
-    memory_map_sort();
-    CHECK(memory_map_region(0).base == 0x1000);
+    CHECK(!memory_map_is_sanitized()); // out of order until sanitized
     CHECK(memory_map_usable_bytes() == 0x2000);
 
     memory_map_reset();
@@ -62,4 +61,14 @@ void test_memory_management() {
     CHECK(early_allocate(left + 1, 1) == nullptr);
     CHECK(early_allocate(left, 1) != nullptr);
     CHECK(early_allocator_free_bytes() == 0);
+
+    // Usable RAM starting at physical 0: the first page is still withheld.
+    set_hhdm_offset(reinterpret_cast<uint64_t>(ram));
+    memory_map_reset();
+    memory_map_add({0, sizeof(ram), RegionType::Usable});
+    memory_map_sanitize();
+    CHECK(early_allocator_init());
+    CHECK(early_allocator_free_bytes() == sizeof(ram) - 4096);
+    CHECK(early_allocate(1, 1) == ram + 4096);
+    memory_map_reset();
 }

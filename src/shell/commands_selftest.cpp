@@ -18,6 +18,7 @@
 #include <chicken/kernel/boot_info.h>
 #include <chicken/kernel/ctor_probe.h>
 #include <chicken/kernel/log.h>
+#include <chicken/memory/memory_map.h>
 #include <chicken/shell/command.h>
 
 namespace chicken::shell {
@@ -71,6 +72,13 @@ void check_task_state(Report& report) {
                    "IST2 stack for #NMI");
 }
 
+void check_memory(Report& report) {
+    report.require(memory::memory_map_count() > 0 && memory::memory_map_is_sanitized(),
+                   "Memory map sanitized");
+    report.require(memory::memory_map_dropped() == 0, "No memory regions dropped",
+                   LogLevel::Warn);
+}
+
 void check_cpu(Report& report) {
     const arch::CpuFeatures& cpu = kernel::boot_info().cpu.features;
     report.require(cpu.pae, "CPU PAE (v0.2)");
@@ -109,6 +117,7 @@ void command_selftest(const char*) {
     check_input_and_time(report);
     check_cpu(report);
     check_task_state(report);
+    check_memory(report);
     check_display(report);
     g_console.write_uint(report.ok);
     g_console.write(" ok, ");

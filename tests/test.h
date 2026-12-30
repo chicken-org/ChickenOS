@@ -48,5 +48,7 @@ void test_identity();
 void test_diagnostics();
 /** @brief TSS layout, descriptor encoding and stack lookup. */
 void test_tss();
+/** @brief Memory map sanitizer. */
+void test_sanitizer();
 
 #endif /* CHICKEN_TESTS_TEST_H */

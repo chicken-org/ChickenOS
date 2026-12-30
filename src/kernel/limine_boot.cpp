@@ -71,7 +71,6 @@ void read_memory_map(const limine_memmap_response& response) {
         const limine_memmap_entry* entry = response.entries[i];
         memory::memory_map_add({entry->base, entry->length, region_type(entry->type)});
     }
-    memory::memory_map_sort();
 }
 
 Firmware firmware_kind(uint64_t type) {

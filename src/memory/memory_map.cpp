@@ -6,6 +6,7 @@
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
 #include <chicken/memory/memory_map.h>
+#include <chicken/memory/sanitizer.h>
 
 namespace chicken::memory {
 
@@ -16,6 +17,7 @@ namespace {
 Region regions[MEMORY_MAP_CAPACITY];
 size_t region_count = 0;
 size_t dropped_count = 0;
+SanitizeStats last_stats{};
 
 } // namespace
 
@@ -24,6 +26,7 @@ size_t dropped_count = 0;
 void memory_map_reset() {
     region_count = 0;
     dropped_count = 0;
+    last_stats = {};
 }
 
 bool memory_map_add(const Region& region) {
@@ -43,17 +46,20 @@ bool memory_map_add(const Region& region) {
     return true;
 }
 
-void memory_map_sort() {
-    // Insertion sort: tiny table, usually already ordered.
-    for (size_t i = 1; i < region_count; ++i) {
-        const Region current = regions[i];
-        size_t j = i;
-        for (; j > 0 && regions[j - 1].base > current.base; --j) {
-            regions[j] = regions[j - 1];
-        }
-        regions[j] = current;
-    }
+void memory_map_sanitize() {
+    sanitize_regions(regions, region_count, regions, MEMORY_MAP_CAPACITY, last_stats);
+    region_count = last_stats.final_count;
+    // One total for both ways of losing a region: a full table while adding,
+    // and splits that no longer fit.
+    dropped_count += last_stats.dropped_count;
+    last_stats.dropped_count = dropped_count;
 }
+
+bool memory_map_is_sanitized() {
+    return regions_are_sanitized(regions, region_count);
+}
+
+const SanitizeStats& memory_map_sanitize_stats() { return last_stats; }
 
 size_t memory_map_count() { return region_count; }
 

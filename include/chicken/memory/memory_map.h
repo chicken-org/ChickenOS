@@ -1,6 +1,6 @@
 /**
  * @file    include/chicken/memory/memory_map.h
- * @brief   Sanitized kernel copy of the physical memory map.
+ * @brief   Kernel copy of the physical memory map.
  * @usage   Filled by the boot adapter; read by the allocator and shell.
  *
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
@@ -29,12 +29,25 @@ struct Region {
     RegionType type; /**< Classification. */
 };
 
-/** @brief Empty the table and the dropped counter. */
+/** @brief What the last sanitizer pass did. */
+struct SanitizeStats {
+    size_t raw_count;         /**< Regions given to it. */
+    size_t final_count;       /**< Regions it produced. */
+    size_t merged_count;      /**< Joins of touching same-type inputs. */
+    size_t overlaps_resolved; /**< Address intervals claimed more than once. */
+    size_t dropped_count;     /**< Regions lost to table capacity. */
+};
+
+/** @brief Empty the table, the dropped counter and the stats. */
 void memory_map_reset();
 /** @brief Record a region, clamping one that would wrap. @param region Range. @return false if empty or the table is full. */
 bool memory_map_add(const Region& region);
-/** @brief Order regions by base address. */
-void memory_map_sort();
+/** @brief Sort, page-align, de-overlap and merge the table in place. */
+void memory_map_sanitize();
+/** @brief @return true if the table satisfies regions_are_sanitized(). */
+bool memory_map_is_sanitized();
+/** @brief @return Stats of the last memory_map_sanitize(); zero before it. */
+const SanitizeStats& memory_map_sanitize_stats();
 /** @brief @return Number of recorded regions. */
 size_t memory_map_count();
 /** @brief @return Regions lost because the table was full. */

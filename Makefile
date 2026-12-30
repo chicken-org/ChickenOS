@@ -68,7 +68,7 @@ TEST_FLAGS := -g -O1 -Wall -Wextra -Wshadow -Wundef -Werror -Iinclude -fno-built
 TEST_C_SRCS   := src/lib/memory.c src/lib/string.c src/lib/format.c \
                  src/drivers/keymap.c src/drivers/scancode.c \
                  src/lib/human.c src/lib/calendar.c src/drivers/rtc_decode.c
-TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/early_allocator.cpp \
+TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/sanitizer.cpp src/memory/early_allocator.cpp \
                  src/memory/hhdm.cpp src/graphics/framebuffer_validate.cpp \
                  src/kernel/log_buffer.cpp src/kernel/backtrace.cpp \
                  src/graphics/scrollback.cpp src/shell/line_buffer.cpp \
