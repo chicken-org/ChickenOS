@@ -1,0 +1,42 @@
+ChickenOS
+Copyright 2026 ChickenOS Project.
+
+This product includes software originally developed by the ChickenOS Project
+(https://github.com/chicken-org/chickenos).
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This NOTICE file does not grant trademark rights or permission to use the
+"ChickenOS" name or logo to endorse or promote derived products.
+
+==============================================================================
+Third-Party Components Included in This Repository
+==============================================================================
+
+Spleen 8x16 bitmap font (v2.3.0)
+  Source:    https://github.com/fcambus/spleen
+  Copyright: Copyright (c) 2018-2026, Frederic Cambus
+  License:   BSD-2-Clause (see third_party/spleen/LICENSE)
+  Notes:     Unmodified BDF source in third_party/spleen/. A generated C++
+             source table for printable ASCII (32-126) is written to
+             src/graphics/font.cpp by scripts/bdf2font.py. Built ISO images
+             copy the license text to /boot/SPLEEN-LICENSE.
+
+Limine boot protocol header (limine.h)
+  Source:    https://github.com/Limine-Bootloader/limine-protocol
+  Commit:    877c2d4c50e170575f8b8e7fbf7b8fa89b1dc157
+  Copyright: Copyright (C) 2022-2026 Mintsuki and contributors.
+  License:   0BSD (license text embedded in third_party/limine/limine.h)
+  Notes:     Vendored unmodified in third_party/limine/.
+
+==============================================================================
+Build-Time Dependency (Not Included in This Repository)
+==============================================================================
+
+Limine bootloader binaries (v12.12.0)
+  Source:    https://github.com/Limine-Bootloader/Limine
+  License:   BSD-2-Clause for Limine (see COPYING in the Limine repository);
+             bundled third-party code is covered separately in 3RDPARTY.md.
+  Notes:     Downloaded during ISO builds by the Makefile (LIMINE_URL) and not
+             stored in this repository. Anyone redistributing built ISO images
+             must also satisfy Limine's license and third-party notice terms.
