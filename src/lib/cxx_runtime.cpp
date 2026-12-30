@@ -18,8 +18,9 @@ namespace {
 
 // -fno-exceptions means new cannot throw, and returning null would be
 // dereferenced, so running out of memory is fatal.
-void* allocate_or_panic(size_t size) {
-    void* block = chicken::memory::early_allocate(size, 16);
+void* allocate_or_panic(size_t size, size_t alignment = 16) {
+    // new must return a unique pointer even for zero bytes.
+    void* block = chicken::memory::early_allocate(size != 0 ? size : 1, alignment);
     if (block == nullptr) {
         chicken::kernel::panic_message("operator new: out of early memory");
     }
@@ -48,3 +49,11 @@ void operator delete(void*) noexcept {}
 void operator delete[](void*) noexcept {}
 void operator delete(void*, size_t) noexcept {}
 void operator delete[](void*, size_t) noexcept {}
+
+// Over-aligned types (alignof > 16); GCC declares std::align_val_t implicitly.
+void* operator new(size_t size, std::align_val_t a) { return allocate_or_panic(size, static_cast<size_t>(a)); }
+void* operator new[](size_t size, std::align_val_t a) { return allocate_or_panic(size, static_cast<size_t>(a)); }
+void operator delete(void*, std::align_val_t) noexcept {}
+void operator delete[](void*, std::align_val_t) noexcept {}
+void operator delete(void*, size_t, std::align_val_t) noexcept {}
+void operator delete[](void*, size_t, std::align_val_t) noexcept {}

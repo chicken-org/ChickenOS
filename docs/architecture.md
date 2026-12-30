@@ -8,38 +8,49 @@ Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
 
 ## Boot flow
 
-1. GRUB loads the ELF at 1 MiB and enters `_start` in 32-bit protected mode.
-2. `boot.asm` saves the Multiboot2 registers, checks for Long Mode, identity
-   maps 0-4 GiB with 2 MiB pages and enables paging.
-3. `long_mode.asm` sets up the 16 KiB stack, runs C++ constructors and calls
-   `kernel_main`.
-4. `kernel_main` brings up serial, the Multiboot2 parser, framebuffer, memory,
-   GDT, IDT, PIC, PIT and keyboard, then executes `sti` and starts the shell.
+1. Limine (BIOS or UEFI) loads the ELF into the higher half and enters `_start`
+   in 64-bit mode with paging on and interrupts off.
+2. `entry.asm` switches to the kernel's 16 KiB stack, zeroes `rbp`, runs C++
+   constructors and calls `kernel_main`.
+3. `kernel_main` brings up serial, GDT and IDT, then `limine_boot.cpp` turns the
+   loader's responses into `BootInfo` (no other file sees Limine types).
+4. Console, early allocator, PIC, PIT and keyboard follow; then `sti` and the shell.
 
-## Memory layout
+The kernel requests base revision 4. Upstream now lists revisions 0-5 as
+deprecated, so moving to revision 6 is worth scheduling.
+
+## Address space
 
 | Range | Contents |
 | :--- | :--- |
-| `0x100000` - `__kernel_end` | Kernel image, stack and boot page tables |
-| above kernel and boot info | Early bump allocator |
-| 0 - 4 GiB | Identity mapped (includes the framebuffer) |
+| `0xFFFFFFFF80000000` upward | Kernel image: requests (RW), text (RX), rodata (R), data (RW) |
+| HHDM offset + physical | Direct map of RAM; use `phys_to_virt()` |
+| Framebuffer pointer | Mapped by Limine; used as given |
+
+The page tables, the memory map responses and other loader data live in
+*bootloader reclaimable* memory. v0.2 must build its own page tables before
+reusing any of it.
 
 ## Interrupts
 
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
 to vectors 32-47. Every stub builds the same `InterruptFrame`.
 
-## Known limits in v0.1
+## Known limits in v0.1.1
 
-- No guard page under the stack and no separate double-fault stack (needs a TSS).
+- No guard page under the stack and no TSS/IST1 for double faults.
 - `delete` does not reclaim memory.
 - One CPU core; legacy PIC, PIT and PS/2 only.
+- Scrolling reads back from the framebuffer, which can be slow on real hardware
+  until double buffering arrives.
+- Backtraces can skip the caller of a frameless leaf function.
 
-## Where later versions plug in
+## v0.2 plan
 
-| Version | Extension point |
-| :--- | :--- |
-| v0.2 | `memory/`: feed `memory_map` into a frame allocator, then replace `operator new` |
-| v0.3 | `drivers/`: mouse on IRQ12; `Framebuffer`: add a back buffer |
-| v0.4 | New `gui/` folder built on `Framebuffer` primitives |
-| v0.5 | New storage and filesystem folders; a TSS in `gdt.cpp` for ring 3 |
+1. TSS with IST1 for the double-fault handler.
+2. Physical frame allocator fed by `memory_map`.
+3. Own page tables: W^X, guard pages, `CR0.WP` and `EFER.NXE` checked and set.
+4. Kernel heap replacing the early allocator behind `operator new`.
+
+Later: mouse and back buffer (v0.3), `gui/` compositor (v0.4), storage, FAT32,
+syscalls and multitasking (v0.5). `BootInfo::rsdp_address` is saved for ACPI.

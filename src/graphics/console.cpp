@@ -6,7 +6,6 @@
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
 #include <chicken/graphics/console.h>
-#include <chicken/graphics/font.h>
 #include <chicken/graphics/framebuffer.h>
 #include <chicken/lib/format.h>
 
@@ -17,18 +16,8 @@ Console g_console;
 /* --- Private Helpers --- */
 
 void Console::draw_cell(int column, int row, char c) {
-    const int x = column * CELL_WIDTH;
-    const int y = STATUS_BAR_HEIGHT + row * CELL_HEIGHT;
-    const uint8_t* glyph = font_glyph(c);
-
-    g_framebuffer.fill_rect(x, y, CELL_WIDTH, CELL_HEIGHT, m_background);
-    for (int gy = 0; gy < FONT_HEIGHT; ++gy) {
-        for (int gx = 0; gx < FONT_WIDTH; ++gx) {
-            if (glyph[gy] & (1u << gx)) {
-                g_framebuffer.fill_rect(x + gx, y + gy * 2, 1, 2, m_foreground);
-            }
-        }
-    }
+    g_framebuffer.draw_glyph(column * CELL_WIDTH, STATUS_BAR_HEIGHT + row * CELL_HEIGHT,
+                             c, m_foreground, m_background);
 }
 
 void Console::draw_cursor(bool visible) {
@@ -63,7 +52,8 @@ void Console::clear() {
     }
     g_framebuffer.fill_rect(0, STATUS_BAR_HEIGHT,
                             static_cast<int>(g_framebuffer.info().width),
-                            static_cast<int>(g_framebuffer.info().height), m_background);
+                            static_cast<int>(g_framebuffer.info().height) - STATUS_BAR_HEIGHT,
+                            m_background);
     m_column = 0;
     m_row = 0;
     draw_cursor(true);

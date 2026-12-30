@@ -16,8 +16,10 @@ namespace chicken::shell {
 
 void command_panic(const char*) {
     // Inline assembly: a C++ division by zero is undefined and may be removed.
+    // Asking for the frame address makes GCC build a stack frame even in this
+    // leaf function, so the backtrace does not skip our caller.
     __asm__ volatile("xorl %%edx, %%edx; movl $1, %%eax; xorl %%ecx, %%ecx; divl %%ecx"
-                     ::: "eax", "ecx", "edx");
+                     :: "r"(__builtin_frame_address(0)) : "eax", "ecx", "edx");
 }
 
 void command_reboot(const char*) {

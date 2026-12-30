@@ -40,6 +40,8 @@ void command_info(const char* args);
 void command_memmap(const char* args);
 /** @brief Show time since boot. @param args Unused. */
 void command_uptime(const char* args);
+/** @brief Print the kernel log buffer. @param args Unused. */
+void command_dmesg(const char* args);
 /** @brief Trigger a divide error. @param args Unused. */
 void command_panic(const char* args);
 /** @brief Reset the machine. @param args Unused. */

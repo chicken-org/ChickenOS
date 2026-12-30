@@ -6,7 +6,6 @@
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
 #include <chicken/graphics/console.h>
-#include <chicken/graphics/font.h>
 #include <chicken/graphics/framebuffer.h>
 #include <chicken/kernel/version.h>
 #include <chicken/lib/format.h>
@@ -19,14 +18,7 @@ namespace {
 
 int draw_text(int x, int y, const char* text, uint32_t color) {
     for (; *text != '\0'; ++text, x += CELL_WIDTH) {
-        const uint8_t* glyph = font_glyph(*text);
-        for (int gy = 0; gy < FONT_HEIGHT; ++gy) {
-            for (int gx = 0; gx < FONT_WIDTH; ++gx) {
-                if (glyph[gy] & (1u << gx)) {
-                    g_framebuffer.fill_rect(x + gx, y + gy * 2, 1, 2, color);
-                }
-            }
-        }
+        g_framebuffer.draw_glyph(x, y, *text, color, theme::SURFACE);
     }
     return x;
 }

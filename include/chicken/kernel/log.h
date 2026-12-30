@@ -11,7 +11,7 @@
 namespace chicken::kernel {
 
 /** @brief Severity tag shown before a message. */
-enum class LogLevel { Ok, Info, Fail };
+enum class LogLevel { Ok, Info, Warn, Fail };
 
 /** @brief Write "[TAG] message". @param level Severity. @param message Text. */
 void log(LogLevel level, const char* message);

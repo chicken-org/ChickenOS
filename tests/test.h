@@ -1,0 +1,37 @@
+/**
+ * @file    tests/test.h
+ * @brief   Minimal host test harness.
+ * @usage   Included by every file in tests/.
+ *
+ * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ */
+#ifndef CHICKEN_TESTS_TEST_H
+#define CHICKEN_TESTS_TEST_H
+
+#include <stdio.h>
+
+/** @brief Failed checks so far. */
+extern int g_failures;
+/** @brief Checks executed so far. */
+extern int g_checks;
+
+/** @brief Record a failure, with location, if expr is false. */
+#define CHECK(expr)                                                  \
+    do {                                                             \
+        ++g_checks;                                                  \
+        if (!(expr)) {                                               \
+            ++g_failures;                                            \
+            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #expr);   \
+        }                                                            \
+    } while (0)
+
+/** @brief string.h and memory functions. */
+void test_string_and_memory();
+/** @brief format_uint and keymap. */
+void test_format_and_keymap();
+/** @brief Memory map and early allocator. */
+void test_memory_management();
+/** @brief Framebuffer validation, log ring and backtrace. */
+void test_kernel_logic();
+
+#endif /* CHICKEN_TESTS_TEST_H */

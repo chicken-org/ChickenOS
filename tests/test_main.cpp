@@ -1,0 +1,20 @@
+/**
+ * @file    tests/test_main.cpp
+ * @brief   Runs all host test groups.
+ * @usage   Entry point of `make test`.
+ *
+ * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ */
+#include "test.h"
+
+int g_failures = 0;
+int g_checks = 0;
+
+int main() {
+    test_string_and_memory();
+    test_format_and_keymap();
+    test_memory_management();
+    test_kernel_logic();
+    printf("%d checks, %d failures\n", g_checks, g_failures);
+    return g_failures == 0 ? 0 : 1;
+}

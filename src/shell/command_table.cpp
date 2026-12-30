@@ -19,6 +19,7 @@ const Command COMMANDS[] = {
     {"cluck", "Summon a chicken", command_cluck},
     {"info", "Show system information", command_info},
     {"memmap", "Show the physical memory map", command_memmap},
+    {"dmesg", "Show the kernel log", command_dmesg},
     {"uptime", "Show time since boot", command_uptime},
     {"echo", "Print text: echo <text>", command_echo},
     {"colors", "Show the colour palette", command_colors},

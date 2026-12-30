@@ -9,8 +9,12 @@
 #include <chicken/drivers/serial.h>
 #include <chicken/graphics/console.h>
 #include <chicken/graphics/framebuffer.h>
+#include <chicken/kernel/backtrace.h>
 #include <chicken/kernel/panic.h>
 #include <chicken/lib/format.h>
+
+extern "C" char kernel_stack_bottom[], kernel_stack_top[];
+extern "C" char __text_start[], __text_end[];
 
 namespace chicken::kernel {
 
@@ -29,6 +33,8 @@ const char* const EXCEPTION_NAMES[32] = {
     "Reserved", "Reserved", "Reserved", "Reserved", "Reserved", "Reserved",
     "Hypervisor Injection (#HV)", "VMM Communication (#VC)", "Security (#SX)",
     "Reserved"};
+
+constexpr size_t MAX_TRACE_DEPTH = 16;
 
 bool panicking = false;
 
@@ -92,6 +98,24 @@ void emit_registers(const arch::InterruptFrame& f) {
     }
 }
 
+void emit_backtrace(uint64_t rip, uint64_t frame_pointer) {
+    const BacktraceBounds bounds{reinterpret_cast<uint64_t>(kernel_stack_bottom),
+                                 reinterpret_cast<uint64_t>(kernel_stack_top),
+                                 reinterpret_cast<uint64_t>(__text_start),
+                                 reinterpret_cast<uint64_t>(__text_end)};
+    uint64_t addresses[MAX_TRACE_DEPTH];
+    const size_t count =
+        backtrace_collect(frame_pointer, bounds, addresses, MAX_TRACE_DEPTH);
+
+    emit("\n\n  Stack trace:");
+    if (rip != 0) {
+        emit_hex("\n    ", rip);
+    }
+    for (size_t i = 0; i < count; ++i) {
+        emit_hex("\n    ", addresses[i]);
+    }
+}
+
 } // namespace
 
 /* --- Public API --- */
@@ -112,6 +136,7 @@ void panic_exception(const arch::InterruptFrame& frame) {
     emit_hex("   CR2=", cpu_read_cr2());
     emit("\n\n  General purpose registers:");
     emit_registers(frame);
+    emit_backtrace(frame.rip, frame.rbp);
     finish();
 }
 
@@ -119,6 +144,7 @@ void panic_message(const char* message) {
     begin_screen();
     emit("  ");
     emit(message);
+    emit_backtrace(0, reinterpret_cast<uint64_t>(__builtin_frame_address(0)));
     finish();
 }
 

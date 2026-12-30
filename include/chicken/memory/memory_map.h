@@ -1,7 +1,7 @@
 /**
  * @file    include/chicken/memory/memory_map.h
- * @brief   Kernel copy of the physical memory map.
- * @usage   Filled by the Multiboot2 parser; read by the allocator and shell.
+ * @brief   Sanitized kernel copy of the physical memory map.
+ * @usage   Filled by the boot adapter; read by the allocator and shell.
  *
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
@@ -13,26 +13,38 @@
 
 namespace chicken::memory {
 
-/** @brief Multiboot2 region type for free RAM. */
-constexpr uint32_t REGION_USABLE = 1;
+/** @brief Number of regions the table can hold. */
+constexpr size_t MEMORY_MAP_CAPACITY = 256;
+
+/** @brief Kernel-side classification of a region. */
+enum class RegionType : uint32_t {
+    Usable, Reserved, AcpiReclaimable, AcpiNvs, BadMemory,
+    BootloaderReclaimable, ExecutableAndModules, Framebuffer, ReservedMapped
+};
 
 /** @brief One physical address range. */
 struct Region {
     uint64_t base;   /**< First byte. */
     uint64_t length; /**< Size in bytes. */
-    uint32_t type;   /**< Multiboot2 type code. */
+    RegionType type; /**< Classification. */
 };
 
-/** @brief Record a region; extras beyond capacity are dropped. @param region Range. */
-void memory_map_add(const Region& region);
+/** @brief Empty the table and the dropped counter. */
+void memory_map_reset();
+/** @brief Record a region, clamping one that would wrap. @param region Range. @return false if empty or the table is full. */
+bool memory_map_add(const Region& region);
+/** @brief Order regions by base address. */
+void memory_map_sort();
 /** @brief @return Number of recorded regions. */
 size_t memory_map_count();
+/** @brief @return Regions lost because the table was full. */
+size_t memory_map_dropped();
 /** @brief Get a region. @param index Below memory_map_count(). @return Region. */
 const Region& memory_map_region(size_t index);
-/** @brief @return Total bytes of usable RAM. */
+/** @brief @return Total bytes of usable RAM, saturating. */
 uint64_t memory_map_usable_bytes();
-/** @brief Name a type code. @param type Code. @return Static string. */
-const char* memory_map_type_name(uint32_t type);
+/** @brief Name a type. @param type Classification. @return Static string. */
+const char* memory_map_type_name(RegionType type);
 
 } // namespace chicken::memory
 

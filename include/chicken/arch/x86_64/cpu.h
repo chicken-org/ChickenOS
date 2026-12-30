@@ -26,6 +26,20 @@ static inline void cpu_sti(void) { __asm__ volatile("sti" ::: "memory"); }
  */
 static inline void cpu_sti_hlt(void) { __asm__ volatile("sti; hlt" ::: "memory"); }
 
+/** @brief Disable interrupts. @return Previous RFLAGS for cpu_irq_restore(). */
+static inline uint64_t cpu_irq_save(void) {
+    uint64_t flags;
+    __asm__ volatile("pushfq; popq %0; cli" : "=r"(flags) : : "memory");
+    return flags;
+}
+
+/** @brief Re-enable interrupts only if IF (bit 9) was set. @param flags Saved RFLAGS. */
+static inline void cpu_irq_restore(uint64_t flags) {
+    if (flags & (1ULL << 9)) {
+        cpu_sti();
+    }
+}
+
 /** @brief Stop this CPU permanently. */
 static inline __attribute__((noreturn)) void cpu_halt_forever(void) {
     for (;;) {

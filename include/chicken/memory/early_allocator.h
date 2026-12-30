@@ -14,12 +14,12 @@
 namespace chicken::memory {
 
 /**
- * @brief Claim the usable region that follows the given address.
- * @param first_free Lowest address not used by the kernel or boot data.
- * @return false if no usable memory is found.
+ * @brief Claim the largest usable region above physical page 0.
+ * The memory map and HHDM offset must already be set.
+ * @return false if there is no usable memory.
  */
-bool early_allocator_init(uint64_t first_free);
-/** @brief Allocate. @param size Bytes. @param alignment Power of two. @return Block or nullptr. */
+bool early_allocator_init();
+/** @brief Allocate. @param size Bytes, non-zero. @param alignment Power of two. @return HHDM pointer or nullptr. */
 void* early_allocate(size_t size, size_t alignment);
 /** @brief @return Bytes still available. */
 uint64_t early_allocator_free_bytes();

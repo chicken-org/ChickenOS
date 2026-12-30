@@ -14,14 +14,22 @@ namespace chicken::graphics {
 
 /** @brief Mode description as reported by the boot loader. */
 struct FramebufferInfo {
-    uint64_t address; /**< Physical address of the first pixel. */
-    uint32_t pitch;   /**< Bytes per scanline. */
-    uint32_t width;   /**< Pixels. */
-    uint32_t height;  /**< Pixels. */
-    uint8_t bpp;      /**< Bits per pixel. */
-    uint8_t type;     /**< 1 = direct RGB. */
-    uint8_t red_shift, green_shift, blue_shift; /**< Channel bit positions. */
+    uint64_t address;     /**< Virtual address of the first pixel. */
+    uint64_t pitch;       /**< Bytes per scanline. */
+    uint64_t width;       /**< Pixels. */
+    uint64_t height;      /**< Pixels. */
+    uint16_t bpp;         /**< Bits per pixel. */
+    uint8_t memory_model; /**< 1 = direct RGB. */
+    uint8_t red_size, red_shift;     /**< Red channel width and position. */
+    uint8_t green_size, green_shift; /**< Green channel width and position. */
+    uint8_t blue_size, blue_shift;   /**< Blue channel width and position. */
 };
+
+/** @brief Largest width or height accepted; keeps int coordinates safe. */
+constexpr uint64_t MAX_FRAMEBUFFER_DIMENSION = 16384;
+
+/** @brief Check a mode for safe use. @param info Mode. @return true for sane 32-bit RGB. */
+bool framebuffer_is_valid(const FramebufferInfo& info);
 
 /** @brief Clipped drawing on the active framebuffer. Colours are 0x00RRGGBB. */
 class Framebuffer {
@@ -42,6 +50,8 @@ public:
     void draw_line(int x0, int y0, int x1, int y1, uint32_t color);
     /** @brief Copy an RGB image. @param x Left. @param y Top. @param width Width. @param height Height. @param pixels Source. @param stride Source pixels per row. */
     void blit(int x, int y, int width, int height, const uint32_t* pixels, int stride);
+    /** @brief Draw an 8x16 character cell. @param x Left. @param y Top. @param c Character. @param foreground RGB. @param background RGB. */
+    void draw_glyph(int x, int y, char c, uint32_t foreground, uint32_t background);
     /** @brief Move rows below top upwards. @param top First row of the region. @param amount Rows to scroll. @param color Fill for the exposed rows. */
     void scroll_up(int top, int amount, uint32_t color);
 

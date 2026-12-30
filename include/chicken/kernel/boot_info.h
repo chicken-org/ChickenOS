@@ -1,0 +1,41 @@
+/**
+ * @file    include/chicken/kernel/boot_info.h
+ * @brief   Bootloader-independent description of the machine at entry.
+ * @usage   Filled by the boot adapter; consumed by kernel_main and info.
+ *
+ * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ */
+#ifndef CHICKEN_KERNEL_BOOT_INFO_H
+#define CHICKEN_KERNEL_BOOT_INFO_H
+
+#include <chicken/graphics/framebuffer.h>
+#include <stdint.h>
+
+namespace chicken::kernel {
+
+/** @brief Capacity of the copied loader strings, including the NUL. */
+constexpr unsigned BOOT_STRING_CAPACITY = 64;
+
+/** @brief Everything the kernel keeps from the boot loader. */
+struct BootInfo {
+    uint64_t hhdm_offset;                  /**< Virtual address of physical 0. */
+    graphics::FramebufferInfo framebuffer; /**< Valid if has_framebuffer. */
+    bool has_framebuffer;                  /**< A usable mode was found. */
+    char bootloader_name[BOOT_STRING_CAPACITY];    /**< Copied: the original is reclaimable. */
+    char bootloader_version[BOOT_STRING_CAPACITY]; /**< Copied likewise. */
+    uint64_t rsdp_address;                 /**< As provided (HHDM virtual), 0 if absent. */
+};
+
+/**
+ * @brief Read the loader's responses and fill the memory map module.
+ * @param out Receives the result.
+ * @return false if the protocol revision, HHDM or memory map is missing.
+ */
+bool boot_read_info(BootInfo& out);
+
+/** @brief @return The information captured by boot_read_info(). */
+const BootInfo& boot_info();
+
+} // namespace chicken::kernel
+
+#endif /* CHICKEN_KERNEL_BOOT_INFO_H */

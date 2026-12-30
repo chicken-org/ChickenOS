@@ -12,6 +12,7 @@
 
 #define COM1 0x3F8
 #define LINE_STATUS_TX_EMPTY 0x20
+#define LINE_STATUS_DATA_READY 0x01
 #define TX_SPIN_LIMIT 100000
 
 static bool serial_ready = false;
@@ -28,6 +29,13 @@ static void transmit(uint8_t byte) {
     outb(COM1, byte);
 }
 
+/* Discard stale receive data; bounded in case the port floats. */
+static void drain_receiver(void) {
+    for (int i = 0; i < 256 && (inb(COM1 + 5) & LINE_STATUS_DATA_READY); ++i) {
+        (void)inb(COM1);
+    }
+}
+
 /* --- Public API --- */
 
 bool serial_init(void) {
@@ -37,11 +45,13 @@ bool serial_init(void) {
     outb(COM1 + 1, 0x00); /* divisor high byte */
     outb(COM1 + 3, 0x03); /* 8 data bits, no parity, 1 stop; DLAB=0 */
     outb(COM1 + 2, 0xC7); /* enable and clear FIFOs, 14-byte threshold */
+    drain_receiver();
     outb(COM1 + 4, 0x1E); /* loopback mode for self-test */
-    outb(COM1, 0xAE);
+    drain_receiver();
+    transmit(0xAE); /* waits (bounded) for TX-empty first */
 
     /* Loopback data can take a moment to arrive on real hardware. */
-    for (int i = 0; i < TX_SPIN_LIMIT && !(inb(COM1 + 5) & 0x01); ++i) {
+    for (int i = 0; i < TX_SPIN_LIMIT && !(inb(COM1 + 5) & LINE_STATUS_DATA_READY); ++i) {
     }
     serial_ready = (inb(COM1) == 0xAE);
     outb(COM1 + 4, 0x0F); /* normal mode: DTR, RTS, OUT1, OUT2 */

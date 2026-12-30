@@ -8,13 +8,10 @@
 #include <chicken/drivers/keyboard.h>
 #include <chicken/drivers/keymap.h>
 #include <chicken/drivers/pic.h>
-#include <chicken/drivers/port_io.h>
+#include <chicken/drivers/ps2.h>
 
 /* --- Internal Constants --- */
 
-#define DATA_PORT 0x60
-#define STATUS_PORT 0x64
-#define STATUS_OUTPUT_FULL 0x01
 #define RELEASE_BIT 0x80
 #define PREFIX_EXTENDED 0xE0
 #define PREFIX_PAUSE 0xE1
@@ -90,19 +87,21 @@ static void process(uint8_t code) {
 
 /* --- Public API --- */
 
-bool keyboard_init(void) {
-    if (inb(STATUS_PORT) == 0xFF) {
-        return false; /* floating bus: no controller */
-    }
-    for (int i = 0; i < 32 && (inb(STATUS_PORT) & STATUS_OUTPUT_FULL); ++i) {
-        (void)inb(DATA_PORT);
-        io_wait();
+keyboard_status_t keyboard_init(void) {
+    const ps2_status_t status = ps2_init();
+    if (status == PS2_ABSENT) {
+        return KEYBOARD_ABSENT;
     }
     pic_unmask(1);
-    return true;
+    return status == PS2_OK ? KEYBOARD_OK : KEYBOARD_DEGRADED;
 }
 
-void keyboard_handle_irq(void) { process(inb(DATA_PORT)); }
+void keyboard_handle_irq(void) {
+    uint8_t code;
+    if (ps2_read_keyboard_byte(&code)) {
+        process(code);
+    }
+}
 
 bool keyboard_try_read(char* out) {
     if (head == tail) {

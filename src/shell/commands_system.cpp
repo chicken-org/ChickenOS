@@ -8,7 +8,10 @@
 #include <chicken/drivers/pit.h>
 #include <chicken/graphics/console.h>
 #include <chicken/graphics/framebuffer.h>
+#include <chicken/kernel/boot_info.h>
 #include <chicken/kernel/version.h>
+#include <chicken/memory/early_allocator.h>
+#include <chicken/memory/hhdm.h>
 #include <chicken/memory/memory_map.h>
 #include <chicken/shell/command.h>
 
@@ -16,12 +19,25 @@ namespace chicken::shell {
 
 using graphics::g_console;
 
+extern "C" char __kernel_start[];
+
 /* --- Public API --- */
 
 void command_info(const char*) {
     const graphics::FramebufferInfo& fb = graphics::g_framebuffer.info();
+    const kernel::BootInfo& boot = kernel::boot_info();
     g_console.write("OS          : ChickenOS v" CHICKEN_VERSION);
     g_console.write("\nArch        : " CHICKEN_ARCH);
+    g_console.write("\nBootloader  : ");
+    g_console.write(boot.bootloader_name);
+    g_console.put_char(' ');
+    g_console.write(boot.bootloader_version);
+    g_console.write("\nHHDM offset : 0x");
+    g_console.write_uint(memory::hhdm_offset(), 16, 16);
+    g_console.write("\nKernel base : 0x");
+    g_console.write_uint(reinterpret_cast<uint64_t>(__kernel_start), 16, 16);
+    g_console.write("\nFramebuffer : 0x");
+    g_console.write_uint(fb.address, 16, 16);
     g_console.write("\nResolution  : ");
     g_console.write_uint(fb.width);
     g_console.put_char('x');
@@ -30,11 +46,11 @@ void command_info(const char*) {
     g_console.write_uint(fb.bpp);
     g_console.write("\nPitch       : ");
     g_console.write_uint(fb.pitch);
-    g_console.write(" bytes\nFramebuffer : 0x");
-    g_console.write_uint(fb.address, 16, 8);
-    g_console.write("\nUsable RAM  : ");
+    g_console.write(" bytes\nUsable RAM  : ");
     g_console.write_uint(memory::memory_map_usable_bytes() >> 20);
-    g_console.write(" MB\n");
+    g_console.write(" MB\nEarly free  : ");
+    g_console.write_uint(memory::early_allocator_free_bytes());
+    g_console.write(" bytes\n");
 }
 
 void command_memmap(const char*) {

@@ -14,8 +14,15 @@
 extern "C" {
 #endif
 
-/** @brief Drain stale data and unmask IRQ1. @return false if no controller responds. */
-bool keyboard_init(void);
+/** @brief Result of keyboard_init(). */
+typedef enum {
+    KEYBOARD_OK,       /**< Fully initialised. */
+    KEYBOARD_DEGRADED, /**< Usable, but an optional step was rejected. */
+    KEYBOARD_ABSENT    /**< No controller responds. */
+} keyboard_status_t;
+
+/** @brief Initialise the controller and unmask IRQ1. @return Status. */
+keyboard_status_t keyboard_init(void);
 /** @brief IRQ1 handler: read one scancode. */
 void keyboard_handle_irq(void);
 /** @brief Take one buffered character. @param out Destination. @return false if empty. */

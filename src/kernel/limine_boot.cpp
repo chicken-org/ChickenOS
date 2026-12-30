@@ -1,0 +1,127 @@
+/**
+ * @file    src/kernel/limine_boot.cpp
+ * @brief   Limine protocol requests and translation into BootInfo.
+ * @usage   The only kernel module that knows about Limine types.
+ *
+ * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ */
+#include <chicken/kernel/boot_info.h>
+#include <chicken/memory/memory_map.h>
+#include <limine.h>
+
+/* --- Internal Constants --- */
+
+// Never const: the loader writes into these. volatile stops the compiler from
+// assuming the values it compiled in are still there.
+#define LIMINE_REQUEST __attribute__((used, section(".limine_requests"))) static volatile
+
+__attribute__((used, section(".limine_requests_start"))) static volatile uint64_t
+    requests_start[] = LIMINE_REQUESTS_START_MARKER;
+
+LIMINE_REQUEST uint64_t base_revision[] = LIMINE_BASE_REVISION(4);
+
+LIMINE_REQUEST limine_framebuffer_request framebuffer_request = {
+    .id = LIMINE_FRAMEBUFFER_REQUEST_ID, .revision = 0, .response = nullptr};
+LIMINE_REQUEST limine_memmap_request memmap_request = {
+    .id = LIMINE_MEMMAP_REQUEST_ID, .revision = 0, .response = nullptr};
+LIMINE_REQUEST limine_hhdm_request hhdm_request = {
+    .id = LIMINE_HHDM_REQUEST_ID, .revision = 0, .response = nullptr};
+LIMINE_REQUEST limine_bootloader_info_request loader_request = {
+    .id = LIMINE_BOOTLOADER_INFO_REQUEST_ID, .revision = 0, .response = nullptr};
+LIMINE_REQUEST limine_rsdp_request rsdp_request = {
+    .id = LIMINE_RSDP_REQUEST_ID, .revision = 0, .response = nullptr};
+
+__attribute__((used, section(".limine_requests_end"))) static volatile uint64_t
+    requests_end[] = LIMINE_REQUESTS_END_MARKER;
+
+namespace chicken::kernel {
+
+namespace {
+
+BootInfo info;
+
+/* --- Private Helpers --- */
+
+void copy_string(char (&out)[BOOT_STRING_CAPACITY], const char* text) {
+    unsigned i = 0;
+    for (; text != nullptr && text[i] != '\0' && i + 1 < BOOT_STRING_CAPACITY; ++i) {
+        out[i] = text[i];
+    }
+    out[i] = '\0';
+}
+
+memory::RegionType region_type(uint64_t type) {
+    using memory::RegionType;
+    switch (type) {
+        case LIMINE_MEMMAP_USABLE: return RegionType::Usable;
+        case LIMINE_MEMMAP_ACPI_RECLAIMABLE: return RegionType::AcpiReclaimable;
+        case LIMINE_MEMMAP_ACPI_NVS: return RegionType::AcpiNvs;
+        case LIMINE_MEMMAP_BAD_MEMORY: return RegionType::BadMemory;
+        case LIMINE_MEMMAP_BOOTLOADER_RECLAIMABLE: return RegionType::BootloaderReclaimable;
+        case LIMINE_MEMMAP_EXECUTABLE_AND_MODULES: return RegionType::ExecutableAndModules;
+        case LIMINE_MEMMAP_FRAMEBUFFER: return RegionType::Framebuffer;
+        case LIMINE_MEMMAP_RESERVED_MAPPED: return RegionType::ReservedMapped;
+        default: return RegionType::Reserved; // unknown types are never used
+    }
+}
+
+void read_memory_map(const limine_memmap_response& response) {
+    memory::memory_map_reset();
+    for (uint64_t i = 0; i < response.entry_count; ++i) {
+        const limine_memmap_entry* entry = response.entries[i];
+        memory::memory_map_add({entry->base, entry->length, region_type(entry->type)});
+    }
+    memory::memory_map_sort();
+}
+
+// Takes the first mode that passes validation; others may be unusable.
+void read_framebuffer(const limine_framebuffer_response& response) {
+    for (uint64_t i = 0; i < response.framebuffer_count; ++i) {
+        const limine_framebuffer& fb = *response.framebuffers[i];
+        const graphics::FramebufferInfo mode{
+            reinterpret_cast<uint64_t>(fb.address), fb.pitch, fb.width, fb.height,
+            fb.bpp, fb.memory_model,
+            fb.red_mask_size, fb.red_mask_shift,
+            fb.green_mask_size, fb.green_mask_shift,
+            fb.blue_mask_size, fb.blue_mask_shift};
+        if (graphics::framebuffer_is_valid(mode)) {
+            info.framebuffer = mode;
+            info.has_framebuffer = true;
+            return;
+        }
+    }
+}
+
+} // namespace
+
+/* --- Public API --- */
+
+bool boot_read_info(BootInfo& out) {
+    if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
+        return false;
+    }
+    const limine_hhdm_response* hhdm = hhdm_request.response;
+    const limine_memmap_response* map = memmap_request.response;
+    if (hhdm == nullptr || map == nullptr) {
+        return false;
+    }
+    info.hhdm_offset = hhdm->offset;
+    read_memory_map(*map);
+
+    if (const limine_framebuffer_response* fb = framebuffer_request.response) {
+        read_framebuffer(*fb);
+    }
+    if (const limine_bootloader_info_response* loader = loader_request.response) {
+        copy_string(info.bootloader_name, loader->name);
+        copy_string(info.bootloader_version, loader->version);
+    }
+    if (const limine_rsdp_response* rsdp = rsdp_request.response) {
+        info.rsdp_address = reinterpret_cast<uint64_t>(rsdp->address);
+    }
+    out = info;
+    return true;
+}
+
+const BootInfo& boot_info() { return info; }
+
+} // namespace chicken::kernel

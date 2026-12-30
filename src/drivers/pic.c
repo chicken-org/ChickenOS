@@ -5,6 +5,7 @@
  *
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
+#include <chicken/arch/x86_64/cpu.h>
 #include <chicken/drivers/pic.h>
 #include <chicken/drivers/port_io.h>
 
@@ -16,6 +17,7 @@
 #define SLAVE_DATA 0xA1
 #define COMMAND_EOI 0x20
 #define COMMAND_READ_ISR 0x0B
+#define IRQ_COUNT 16
 
 /* --- Private Helpers --- */
 
@@ -44,20 +46,39 @@ void pic_init(void) {
     outb(SLAVE_DATA, 0xFF);
 }
 
-void pic_unmask(uint8_t irq) {
+/* Read-modify-write of a mask register; an IRQ must not interleave. */
+static void set_masked(uint8_t irq, bool masked) {
     const uint16_t port = (irq < 8) ? MASTER_DATA : SLAVE_DATA;
-    outb(port, (uint8_t)(inb(port) & ~(1u << (irq & 7))));
-    if (irq >= 8) {
-        pic_unmask(2); /* the cascade line must be open too */
+    const uint8_t bit = (uint8_t)(1u << (irq & 7));
+    const uint8_t value = inb(port);
+    outb(port, masked ? (uint8_t)(value | bit) : (uint8_t)(value & ~bit));
+}
+
+void pic_unmask(uint8_t irq) {
+    if (irq >= IRQ_COUNT) {
+        return;
     }
+    const uint64_t flags = cpu_irq_save();
+    set_masked(irq, false);
+    if (irq >= 8) {
+        set_masked(2, false); /* the cascade line must be open too */
+    }
+    cpu_irq_restore(flags);
 }
 
 void pic_mask(uint8_t irq) {
-    const uint16_t port = (irq < 8) ? MASTER_DATA : SLAVE_DATA;
-    outb(port, (uint8_t)(inb(port) | (1u << (irq & 7))));
+    if (irq >= IRQ_COUNT) {
+        return;
+    }
+    const uint64_t flags = cpu_irq_save();
+    set_masked(irq, true);
+    cpu_irq_restore(flags);
 }
 
 void pic_send_eoi(uint8_t irq) {
+    if (irq >= IRQ_COUNT) {
+        return;
+    }
     if (irq >= 8) {
         outb(SLAVE_COMMAND, COMMAND_EOI);
     }

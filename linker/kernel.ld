@@ -1,28 +1,39 @@
 /*
  * File      : linker/kernel.ld
- * Usage     : Kernel memory layout at 1 MiB; exports kernel bounds and constructors.
+ * Usage     : Higher-half kernel layout for Limine; exports section bounds.
  * Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
 
+OUTPUT_FORMAT(elf64-x86-64)
 ENTRY(_start)
 
-/* Separate segments so no loadable segment is both writable and executable. */
+/* One segment per permission set, so Limine can map W^X. */
 PHDRS
 {
-    text   PT_LOAD FLAGS(5); /* R X */
-    rodata PT_LOAD FLAGS(4); /* R   */
-    data   PT_LOAD FLAGS(6); /* RW  */
+    limine_requests PT_LOAD FLAGS(6); /* RW: the loader writes responses */
+    text            PT_LOAD FLAGS(5); /* R X */
+    rodata          PT_LOAD FLAGS(4); /* R   */
+    data            PT_LOAD FLAGS(6); /* RW  */
 }
 
 SECTIONS
 {
-    . = 0x100000; /* 1 MiB: above BIOS data, VGA memory and option ROMs */
+    . = 0xffffffff80000000; /* top 2 GiB, as -mcmodel=kernel assumes */
     __kernel_start = .;
 
-    /* GRUB only scans the first 32 KiB of the file for this header. */
-    .multiboot2 : ALIGN(8) { KEEP(*(.multiboot2)) } :text
-    .text   : ALIGN(4K) { *(.text .text.*) } :text
-    .rodata : ALIGN(4K) { *(.rodata .rodata.*) } :rodata
+    .limine_requests : ALIGN(4K) {
+        KEEP(*(.limine_requests_start))
+        KEEP(*(.limine_requests))
+        KEEP(*(.limine_requests_end))
+    } :limine_requests
+
+    .text : ALIGN(4K) {
+        __text_start = .;
+        *(.text .text.*)
+        __text_end = .;
+    } :text
+
+    .rodata : ALIGN(4K) { *(.rodata .rodata.*) *(.data.rel.ro .data.rel.ro.*) } :rodata
 
     .init_array : ALIGN(8) {
         __init_array_start = .;

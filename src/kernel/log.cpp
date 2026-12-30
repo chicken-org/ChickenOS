@@ -1,6 +1,6 @@
 /**
  * @file    src/kernel/log.cpp
- * @brief   Dual-output boot logger.
+ * @brief   Boot logger: screen, COM1 and the dmesg buffer.
  * @usage   Screen output is skipped until the console is initialised.
  *
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
@@ -8,6 +8,7 @@
 #include <chicken/drivers/serial.h>
 #include <chicken/graphics/console.h>
 #include <chicken/kernel/log.h>
+#include <chicken/kernel/log_buffer.h>
 
 namespace chicken::kernel {
 
@@ -20,10 +21,17 @@ void log(LogLevel level, const char* message) {
     if (level == LogLevel::Ok) {
         tag = "[OK]   ";
         color = theme::SUCCESS;
+    } else if (level == LogLevel::Warn) {
+        tag = "[WARN] ";
+        color = theme::ACCENT;
     } else if (level == LogLevel::Fail) {
         tag = "[FAIL] ";
         color = theme::ERROR;
     }
+
+    log_buffer_append(tag);
+    log_buffer_append(message);
+    log_buffer_append("\n");
 
     serial_write(tag);
     serial_write(message);

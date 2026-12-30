@@ -29,11 +29,10 @@ uint32_t* Framebuffer::row(int y) const {
 /* --- Public API --- */
 
 bool Framebuffer::init(const FramebufferInfo& info) {
-    const uint64_t size = static_cast<uint64_t>(info.pitch) * info.height;
-    m_ready = info.type == 1 && info.bpp == 32 && info.width > 0 &&
-              info.height > 0 && info.pitch >= info.width * 4ULL &&
-              info.address + size <= 0x100000000ULL; // inside the identity map
-    m_info = info;
+    m_ready = framebuffer_is_valid(info);
+    if (m_ready) {
+        m_info = info;
+    }
     return m_ready;
 }
 
@@ -51,10 +50,13 @@ void Framebuffer::fill_rect(int x, int y, int width, int height, uint32_t color)
     }
     const int max_x = static_cast<int>(m_info.width);
     const int max_y = static_cast<int>(m_info.height);
+    // 64-bit sums: x + width could overflow int.
     const int left = x < 0 ? 0 : x;
     const int top = y < 0 ? 0 : y;
-    const int right = x + width > max_x ? max_x : x + width;
-    const int bottom = y + height > max_y ? max_y : y + height;
+    const int64_t far_x = static_cast<int64_t>(x) + width;
+    const int64_t far_y = static_cast<int64_t>(y) + height;
+    const int right = far_x > max_x ? max_x : static_cast<int>(far_x);
+    const int bottom = far_y > max_y ? max_y : static_cast<int>(far_y);
     const uint32_t value = pack(color);
 
     for (int py = top; py < bottom; ++py) {
@@ -67,9 +69,22 @@ void Framebuffer::fill_rect(int x, int y, int width, int height, uint32_t color)
 
 void Framebuffer::blit(int x, int y, int width, int height,
                        const uint32_t* pixels, int stride) {
-    for (int dy = 0; dy < height; ++dy) {
-        for (int dx = 0; dx < width; ++dx) {
-            put_pixel(x + dx, y + dy, pixels[dy * stride + dx]);
+    if (!m_ready || pixels == nullptr || width <= 0 || height <= 0 || stride < width) {
+        return;
+    }
+    // Clip the source window once, so huge sizes do not mean huge loops.
+    const int64_t screen_w = static_cast<int64_t>(m_info.width);
+    const int64_t screen_h = static_cast<int64_t>(m_info.height);
+    const int64_t first_x = x < 0 ? -static_cast<int64_t>(x) : 0;
+    const int64_t first_y = y < 0 ? -static_cast<int64_t>(y) : 0;
+    const int64_t end_x = width < screen_w - x ? width : screen_w - x;
+    const int64_t end_y = height < screen_h - y ? height : screen_h - y;
+
+    for (int64_t dy = first_y; dy < end_y; ++dy) {
+        const uint32_t* source = pixels + dy * stride;
+        uint32_t* line = row(static_cast<int>(y + dy));
+        for (int64_t dx = first_x; dx < end_x; ++dx) {
+            line[x + dx] = pack(source[dx]);
         }
     }
 }
