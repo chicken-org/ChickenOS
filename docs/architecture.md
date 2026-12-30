@@ -89,6 +89,20 @@ is host-tested. `pmm.cpp` places the bitmap and reaches it through the HHDM.
 The bitmap records used or free, not who owns a frame: freeing someone else's
 frame, or a reserved one above 1 MiB, is not detected. There is no locking yet.
 
+## Page tables
+
+`page_table.cpp` edits 4-level tables through three callbacks (allocate, free,
+reach), so it runs on the host. `paging.cpp` supplies callbacks backed by the PMM
+and HHDM. Nothing loads `CR3` yet; only `selftest` uses it, on a temporary PML4.
+
+- Intermediate entries gain write and user rights as mappings need them, and
+  never get no-execute: the leaf entry does the restricting.
+- 2 MiB and 1 GiB entries are read by `translate()` but never split or changed.
+- A failed `map_page()` or `map_range()` frees the tables it created.
+- Unmapping frees tables that become empty, but never the PML4.
+- The helpers do not flush the TLB. A live address space needs `invlpg`,
+  also before a freed table frame is reused.
+
 ## Interrupts
 
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
@@ -109,7 +123,7 @@ Every other vector runs on the current stack. `RSP0`-`RSP2` stay zero until ther
 is a ring 3. Chicken Panic only follows `RBP` inside one of the three known
 stacks (`stack_region.cpp`).
 
-## Known limits in v0.2.2
+## Known limits in v0.2.3
 
 - No guard pages: an overflow of the kernel stack silently overwrites `.bss`
   instead of faulting, and the IST stacks are adjacent to each other.
@@ -123,9 +137,9 @@ stacks (`stack_region.cpp`).
 
 ## Rest of v0.2
 
-1. Page-table helpers.
-2. Own page tables: W^X, guard pages, `CR0.WP` and `EFER.NXE` checked and set.
-3. Kernel heap replacing the early allocator behind `operator new`.
+1. Own page tables and `CR3` switch: W^X, `CR0.WP` and `EFER.NXE` (v0.2.4).
+2. Stack guard pages (v0.2.5) and reclaiming loader memory (v0.2.6).
+3. Kernel heap (v0.2.7), then `operator new` on top of it (v0.2.8).
 4. Map the local APIC, then move to Limine base revision 6.
 
 Later: multitasking, ring 3 and IPC (v0.3); PCI, AHCI and FAT32 (v0.4);

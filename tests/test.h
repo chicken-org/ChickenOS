@@ -52,5 +52,7 @@ void test_tss();
 void test_sanitizer();
 /** @brief Frame allocator, PMM wrapper and the early pool. */
 void test_frame_allocator();
+/** @brief 4-level page-table helpers. */
+void test_page_table();
 
 #endif /* CHICKEN_TESTS_TEST_H */

@@ -20,6 +20,7 @@
 #include <chicken/kernel/log.h>
 #include <chicken/memory/hhdm.h>
 #include <chicken/memory/memory_map.h>
+#include <chicken/memory/paging.h>
 #include <chicken/memory/pmm.h>
 #include <chicken/shell/command.h>
 
@@ -118,11 +119,50 @@ bool contiguous_round_trip() {
     return good && memory::pmm_stats().free_frames == before;
 }
 
+// Maps, checks and unmaps one page in a throwaway PML4. CR3 is not touched, so
+// the address is never used by the CPU.
+bool exercise_tables(uint64_t pml4, uint64_t data) {
+    using memory::PageResult;
+    const memory::PageTableOps& ops = memory::kernel_page_table_ops();
+    const uint64_t virt = 0x0000123456789000ull;
+    memory::Translation found{};
+    bool good =
+        memory::map_page(ops, pml4, virt, data, memory::PAGE_WRITABLE) == PageResult::Ok &&
+        memory::translate(ops, pml4, virt + 0xABC, found) == PageResult::Ok &&
+        found.phys == data + 0xABC &&
+        memory::update_flags(ops, pml4, virt, memory::PAGE_NO_EXECUTE) == PageResult::Ok &&
+        memory::translate(ops, pml4, virt, found) == PageResult::Ok &&
+        (found.flags & memory::PAGE_WRITABLE) == 0 &&
+        (found.flags & memory::PAGE_NO_EXECUTE) != 0;
+    // Unmap even after a failure, so that the tables are returned.
+    uint64_t was = 0;
+    const PageResult removed = memory::unmap_page(ops, pml4, virt, was);
+    return good && removed == PageResult::Ok && was == data &&
+           memory::translate(ops, pml4, virt, found) == PageResult::NotMapped;
+}
+
+bool page_table_round_trip() {
+    const uint64_t before = memory::pmm_stats().free_frames;
+    uint64_t pml4 = 0;
+    uint64_t data = 0;
+    const bool have_pml4 = memory::pmm_alloc_zeroed_frame(pml4);
+    const bool have_data = memory::pmm_alloc_frame(data);
+    bool good = have_pml4 && have_data && exercise_tables(pml4, data);
+    if (have_data) {
+        good = memory::pmm_free_frame(data) && good;
+    }
+    if (have_pml4) {
+        good = memory::pmm_free_frame(pml4) && good;
+    }
+    return good && memory::pmm_stats().free_frames == before;
+}
+
 void check_frames(Report& report) {
     const bool usable = memory::pmm_ready() && memory::pmm_stats().free_frames > 0;
     report.require(usable, "PMM ready");
     report.require(usable && frame_round_trip(), "PMM frame round trip");
     report.require(usable && contiguous_round_trip(), "PMM 4-frame contiguous run");
+    report.require(usable && page_table_round_trip(), "Page tables (temporary PML4)");
 }
 
 void check_cpu(Report& report) {
