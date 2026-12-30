@@ -59,7 +59,13 @@ bool to_span(const Region& region, Span& out) {
     const uint64_t room = UINT64_MAX - region.base;
     const uint64_t length = region.length < room ? region.length : room;
     if (length == 0) {
-        return false;
+        // Only a claim on the very last byte clamps to nothing. A protective one
+        // still taints the last page.
+        if (region.length == 0 || shrinks_inward(region.type)) {
+            return false;
+        }
+        out = {PFN_LIMIT - 1, PFN_LIMIT, region.type};
+        return true;
     }
     const uint64_t end = region.base + length;
     if (shrinks_inward(region.type)) {

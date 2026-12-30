@@ -26,6 +26,7 @@
 #include <chicken/memory/early_allocator.h>
 #include <chicken/memory/hhdm.h>
 #include <chicken/memory/memory_map.h>
+#include <chicken/memory/pmm.h>
 #include <chicken/shell/shell.h>
 
 namespace {
@@ -44,30 +45,58 @@ void init_display(const kernel::BootInfo& info) {
     graphics::draw_status_bar();
 }
 
-void log_sanitized_map() {
-    const memory::SanitizeStats& stats = memory::memory_map_sanitize_stats();
-    char raw[FORMAT_BUFFER_SIZE];
-    char final_count[FORMAT_BUFFER_SIZE];
-    format_uint(raw, sizeof(raw), stats.raw_count, 10, 1);
-    format_uint(final_count, sizeof(final_count), stats.final_count, 10, 1);
-    char text[80];
-    str_copy(text, sizeof(text), "Memory map sanitized (");
-    const char* const parts[] = {raw, " -> ", final_count, " regions)"};
+// Logs one line built from several pieces.
+template <size_t N>
+void log_parts(bool good, const char* const (&parts)[N]) {
+    char text[96] = "";
     for (const char* part : parts) {
         str_append(text, sizeof(text), part);
     }
-    kernel::log_result(memory::memory_map_is_sanitized(), text);
+    kernel::log_result(good, text);
 }
 
-void init_memory() {
-    kernel::log_result(memory::memory_map_count() > 0, "Memory map parsed");
-    log_sanitized_map();
+/** Decimal text of a value, for log_parts(). */
+struct Number {
+    char text[FORMAT_BUFFER_SIZE];
+    explicit Number(uint64_t value) { format_uint(text, sizeof(text), value, 10, 1); }
+};
+
+void check_memory_map() {
+    const memory::SanitizeStats& stats = memory::memory_map_sanitize_stats();
+    if (stats.raw_count > 0 && stats.final_count == 0) {
+        kernel::log(LogLevel::Fail, "Memory map empty after sanitization");
+    } else {
+        kernel::log_result(stats.raw_count > 0, "Memory map parsed");
+    }
+    const Number raw(stats.raw_count);
+    const Number final_count(stats.final_count);
+    const char* const parts[] = {"Memory map sanitized (", raw.text, " -> ",
+                                 final_count.text, " regions)"};
+    log_parts(memory::memory_map_is_sanitized(), parts);
     if (memory::memory_map_dropped() > 0) {
         kernel::log(LogLevel::Warn, "Memory map full: some regions were dropped");
     }
-    if (!kernel::log_result(memory::early_allocator_init(), "Early allocator ready")) {
+}
+
+void init_memory() {
+    check_memory_map();
+
+    if (!memory::pmm_init()) {
+        kernel::panic_message("no usable memory for the frame bitmap");
+    }
+    const memory::FrameStats frames = memory::pmm_stats();
+    const Number free_mib(frames.free_frames * memory::FRAME_SIZE >> 20);
+    const Number bitmap_kib(memory::bitmap_storage_for(frames.total_frames) >> 10);
+    const char* const ready[] = {"PMM ready (", free_mib.text, " MiB free, bitmap ",
+                                 bitmap_kib.text, " KiB)"};
+    log_parts(true, ready);
+
+    if (!memory::early_allocator_init()) {
         kernel::panic_message("no usable memory for the early allocator");
     }
+    const Number pool_kib(memory::early_allocator_total_bytes() >> 10);
+    const char* const pool[] = {"Early allocator ready (", pool_kib.text, " KiB pool)"};
+    log_parts(true, pool);
 }
 
 void init_interrupts() {

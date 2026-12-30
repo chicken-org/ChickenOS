@@ -177,6 +177,11 @@ void test_top_of_memory() {
     const Region clamped[] = {{TOP_PAGE, 0xFFF, RESERVED}};
     CHECK(equals(run(reserved), clamped));
 
+    const Region final_byte[] = {{UINT64_MAX, 1, RESERVED}};
+    CHECK(equals(run(final_byte), clamped));
+    const Region final_usable[] = {{UINT64_MAX, 1, USABLE}};
+    CHECK(run(final_usable).count == 0);
+
     const Region everything[] = {{0, UINT64_MAX, RESERVED}, {0, UINT64_MAX, USABLE}};
     const Region all[] = {{0, UINT64_MAX, RESERVED}};
     CHECK(equals(run(everything), all));

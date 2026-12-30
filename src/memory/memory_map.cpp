@@ -67,6 +67,8 @@ size_t memory_map_dropped() { return dropped_count; }
 
 const Region& memory_map_region(size_t index) { return regions[index]; }
 
+const Region* memory_map_data() { return regions; }
+
 MemorySummary memory_map_summary() {
     MemorySummary summary{};
     for (size_t i = 0; i < region_count; ++i) {

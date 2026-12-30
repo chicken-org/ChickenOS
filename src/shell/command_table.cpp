@@ -16,6 +16,7 @@ namespace {
 const Command COMMANDS[] = {
     {"info", Category::System, "info", "Show the system summary", command_info},
     {"memmap", Category::System, "memmap", "Show the physical memory map", command_memmap},
+    {"pmm", Category::System, "pmm", "Show physical memory usage", command_pmm},
     {"dmesg", Category::System, "dmesg", "Show the kernel log", command_dmesg},
     {"uptime", Category::System, "uptime", "Show time since boot", command_uptime},
     {"date", Category::System, "date", "Show the date and time (UTC)", command_date},

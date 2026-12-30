@@ -47,6 +47,8 @@ void command_cluck(const char* args);
 void command_info(const char* args);
 /** @brief Show memory regions. @param args Unused. */
 void command_memmap(const char* args);
+/** @brief Show physical frame usage. @param args Unused. */
+void command_pmm(const char* args);
 /** @brief Show time since boot. @param args Unused. */
 void command_uptime(const char* args);
 /** @brief Show the current UTC date and time. @param args Unused. */

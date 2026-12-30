@@ -50,5 +50,7 @@ void test_diagnostics();
 void test_tss();
 /** @brief Memory map sanitizer. */
 void test_sanitizer();
+/** @brief Frame allocator, PMM wrapper and the early pool. */
+void test_frame_allocator();
 
 #endif /* CHICKEN_TESTS_TEST_H */

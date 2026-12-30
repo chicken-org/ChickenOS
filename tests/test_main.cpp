@@ -23,6 +23,7 @@ int main() {
     test_diagnostics();
     test_tss();
     test_sanitizer();
+    test_frame_allocator();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

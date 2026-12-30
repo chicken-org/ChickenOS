@@ -54,6 +54,8 @@ size_t memory_map_count();
 size_t memory_map_dropped();
 /** @brief Get a region. @param index Below memory_map_count(). @return Region. */
 const Region& memory_map_region(size_t index);
+/** @brief @return The regions as an array of memory_map_count() entries. */
+const Region* memory_map_data();
 /** @brief @return Total bytes of usable RAM, saturating. */
 uint64_t memory_map_usable_bytes();
 /** @brief Byte totals by broad class; each saturates. */

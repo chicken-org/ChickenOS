@@ -14,7 +14,8 @@ Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
    constructors and calls `kernel_main`.
 3. `kernel_main` brings up serial, GDT, TSS and IDT, then `limine_boot.cpp` turns the
    loader's responses into `BootInfo` (no other file sees Limine types).
-4. Console, early allocator, PIC, PIT and keyboard follow; then `sti` and the shell.
+4. The memory map is sanitized, then the console, PMM, early allocator, PIC, PIT
+   and keyboard follow; then `sti` and the shell.
 
 The kernel requests base revision 4, although upstream lists revisions 0-5 as
 deprecated. Revision 5 and later hand over with the local APIC's LINT0 masked,
@@ -74,6 +75,20 @@ reusing any of it.
 The table holds 256 regions. Splits that do not fit are left out of the map (so
 never allocated) and counted as dropped.
 
+## Physical memory
+
+`frame_allocator.cpp` keeps one bit per 4 KiB frame (1 = used) and is pure, so it
+is host-tested. `pmm.cpp` places the bitmap and reaches it through the HHDM.
+
+- The bitmap covers frames up to the highest usable or bootloader-reclaimable
+  page, so high MMIO holes cost nothing and reclaiming needs no resize.
+- Every bit starts as used; only usable frames are then freed.
+- Frames below 1 MiB and the bitmap itself can never be freed.
+- The early allocator takes a 1 MiB run from the PMM, so they cannot overlap.
+
+The bitmap records used or free, not who owns a frame: freeing someone else's
+frame, or a reserved one above 1 MiB, is not detected. There is no locking yet.
+
 ## Interrupts
 
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
@@ -94,7 +109,7 @@ Every other vector runs on the current stack. `RSP0`-`RSP2` stay zero until ther
 is a ring 3. Chicken Panic only follows `RBP` inside one of the three known
 stacks (`stack_region.cpp`).
 
-## Known limits in v0.2.1
+## Known limits in v0.2.2
 
 - No guard pages: an overflow of the kernel stack silently overwrites `.bss`
   instead of faulting, and the IST stacks are adjacent to each other.
@@ -108,10 +123,11 @@ stacks (`stack_region.cpp`).
 
 ## Rest of v0.2
 
-1. Physical frame allocator fed by the sanitized memory map.
+1. Page-table helpers.
 2. Own page tables: W^X, guard pages, `CR0.WP` and `EFER.NXE` checked and set.
 3. Kernel heap replacing the early allocator behind `operator new`.
 4. Map the local APIC, then move to Limine base revision 6.
 
-Later: mouse and back buffer (v0.3), `gui/` compositor (v0.4), storage, FAT32,
-syscalls and multitasking (v0.5). `BootInfo::rsdp_address` is saved for ACPI.
+Later: multitasking, ring 3 and IPC (v0.3); PCI, AHCI and FAT32 (v0.4);
+networking (v0.5); graphics, mouse and desktop (v0.6); audio and daily apps
+(v0.7); then the v1.0.0 release. `BootInfo::rsdp_address` is saved for ACPI.

@@ -18,7 +18,9 @@
 #include <chicken/kernel/boot_info.h>
 #include <chicken/kernel/ctor_probe.h>
 #include <chicken/kernel/log.h>
+#include <chicken/memory/hhdm.h>
 #include <chicken/memory/memory_map.h>
+#include <chicken/memory/pmm.h>
 #include <chicken/shell/command.h>
 
 namespace chicken::shell {
@@ -79,6 +81,50 @@ void check_memory(Report& report) {
                    LogLevel::Warn);
 }
 
+// Takes one frame, uses it and gives it back.
+bool frame_round_trip() {
+    const uint64_t before = memory::pmm_stats().free_frames;
+    uint64_t phys = 0;
+    if (!memory::pmm_alloc_frame(phys)) {
+        return false;
+    }
+    bool good = phys % memory::FRAME_SIZE == 0 && memory::pmm_is_allocated(phys) &&
+                memory::pmm_stats().free_frames == before - 1;
+    // First and last word, through the direct map.
+    auto* words = static_cast<volatile uint64_t*>(memory::phys_to_virt(phys));
+    const size_t last = memory::FRAME_SIZE / sizeof(uint64_t) - 1;
+    const uint64_t pattern = 0xC41CCE05C41CCE05ull;
+    words[0] = pattern;
+    words[last] = ~pattern;
+    good = good && words[0] == pattern && words[last] == ~pattern;
+    good = memory::pmm_free_frame(phys) && good; // always give it back
+    return good && memory::pmm_stats().free_frames == before &&
+           !memory::pmm_free_frame(phys); // a double free must be refused
+}
+
+bool contiguous_round_trip() {
+    constexpr size_t RUN = 4;
+    const uint64_t before = memory::pmm_stats().free_frames;
+    uint64_t phys = 0;
+    if (!memory::pmm_alloc_contiguous(RUN, phys)) {
+        return false;
+    }
+    bool good = phys % memory::FRAME_SIZE == 0 &&
+                memory::pmm_stats().free_frames == before - RUN;
+    for (size_t i = 0; i < RUN; ++i) {
+        good = good && memory::pmm_is_allocated(phys + i * memory::FRAME_SIZE);
+    }
+    good = memory::pmm_free_contiguous(phys, RUN) && good;
+    return good && memory::pmm_stats().free_frames == before;
+}
+
+void check_frames(Report& report) {
+    const bool usable = memory::pmm_ready() && memory::pmm_stats().free_frames > 0;
+    report.require(usable, "PMM ready");
+    report.require(usable && frame_round_trip(), "PMM frame round trip");
+    report.require(usable && contiguous_round_trip(), "PMM 4-frame contiguous run");
+}
+
 void check_cpu(Report& report) {
     const arch::CpuFeatures& cpu = kernel::boot_info().cpu.features;
     report.require(cpu.pae, "CPU PAE (v0.2)");
@@ -118,6 +164,7 @@ void command_selftest(const char*) {
     check_cpu(report);
     check_task_state(report);
     check_memory(report);
+    check_frames(report);
     check_display(report);
     g_console.write_uint(report.ok);
     g_console.write(" ok, ");
