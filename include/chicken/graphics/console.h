@@ -66,6 +66,7 @@ private:
     void draw_cell(int screen_row, int column);
     void draw_cursor(bool visible);
     void repaint();
+    void draw_scrollbar();
     void sync(uint64_t view_top_before);
     void emit(char c, Color color);
     void emit_string(const char* string, Color color);

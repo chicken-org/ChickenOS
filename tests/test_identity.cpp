@@ -35,6 +35,7 @@ arch::CpuidRegisters fake(uint32_t leaf) {
     if (leaf == 1) return {0, 0, g_feature_ecx, 0};
     if (leaf == 0x40000000) return {0, pack("KVMK"), pack("VMKV"), pack("M\0\0\0")};
     if (leaf == 0x80000000) return {g_max_extended, 0, 0, 0};
+    if (leaf == 7 || leaf == 0x80000001) return {0, 0, 0, 0}; // no feature bits
     CHECK(leaf >= 0x80000002 && leaf <= 0x80000004 && leaf <= g_max_extended);
     const char* p = g_brand + (leaf - 0x80000002) * 16;
     return {pack(p), pack(p + 4), pack(p + 8), pack(p + 12)};

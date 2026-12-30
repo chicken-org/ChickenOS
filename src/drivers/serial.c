@@ -59,6 +59,8 @@ bool serial_init(void) {
     return serial_ready;
 }
 
+bool serial_is_ready(void) { return serial_ready; }
+
 void serial_write_char(char c) {
     if (!serial_ready) {
         return;

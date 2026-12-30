@@ -8,6 +8,7 @@
 #ifndef CHICKEN_SHELL_LINE_EDITOR_H
 #define CHICKEN_SHELL_LINE_EDITOR_H
 
+#include <chicken/drivers/scancode.h>
 #include <chicken/shell/line_buffer.h>
 
 namespace chicken::shell {
@@ -19,6 +20,9 @@ namespace chicken::shell {
  * @return false if the line was cancelled with Ctrl+C.
  */
 bool read_line(LineBuffer& line);
+
+/** @brief Sleep until a key arrives, keeping the status bar current. @return The event. */
+KeyEvent wait_for_key();
 
 } // namespace chicken::shell
 

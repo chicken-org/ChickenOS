@@ -20,7 +20,11 @@ static ScancodeDecoder decoder;
 
 /* --- Public API --- */
 
-keyboard_status_t keyboard_init(void) {
+static keyboard_status_t init_status = KEYBOARD_ABSENT;
+
+keyboard_status_t keyboard_status(void) { return init_status; }
+
+static keyboard_status_t initialise(void) {
     scancode_reset(&decoder);
     const ps2_status_t status = ps2_init();
     if (status == PS2_ABSENT) {
@@ -28,6 +32,11 @@ keyboard_status_t keyboard_init(void) {
     }
     pic_unmask(1);
     return status == PS2_OK ? KEYBOARD_OK : KEYBOARD_DEGRADED;
+}
+
+keyboard_status_t keyboard_init(void) {
+    init_status = initialise();
+    return init_status;
 }
 
 void keyboard_handle_irq(void) {

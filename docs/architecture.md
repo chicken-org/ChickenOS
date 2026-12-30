@@ -39,6 +39,13 @@ the boot date. Only drivers and `arch/` touch hardware; `shell/` calls them.
 `cpuid_native.cpp`), and `limine_boot.cpp` adds the firmware type, boot time and
 ACPI RSDP. All of it lands in `BootInfo` for the banner and `info`.
 
+## Diagnostics
+
+`drivers/rtc.c` takes matching snapshots of the CMOS clock and
+`drivers/rtc_decode.c` validates them. `selftest` asks each driver for its state
+instead of touching ports. The scrollbar geometry is in `graphics/scrollbar.cpp`;
+the console reserves a 4 pixel right margin for it.
+
 ## Address space
 
 | Range | Contents |
@@ -56,7 +63,7 @@ reusing any of it.
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
 to vectors 32-47. Every stub builds the same `InterruptFrame`.
 
-## Known limits in v0.1.1.2
+## Known limits in v0.1.1.3
 
 - No guard page under the stack and no TSS/IST1 for double faults.
 - `delete` does not reclaim memory.

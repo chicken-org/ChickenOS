@@ -8,6 +8,7 @@
 #ifndef CHICKEN_LIB_HUMAN_H
 #define CHICKEN_LIB_HUMAN_H
 
+#include <chicken/lib/calendar.h>
 #include <chicken/lib/types.h>
 
 #ifdef __cplusplus
@@ -31,6 +32,8 @@ size_t format_uptime(char* buffer, size_t size, uint64_t seconds);
  * @return Characters stored.
  */
 size_t format_bytes_human(char* buffer, size_t size, uint64_t bytes);
+/** @brief Write a broken-down time like format_utc(). @param buffer Output. @param size Capacity. @param time Valid time. */
+void format_utc_time(char* buffer, size_t size, const utc_time_t* time);
 /**
  * @brief Write a Unix time as "YYYY-MM-DD HH:MM:SS UTC".
  * @param buffer Output, truncated to fit and NUL-terminated when size > 0.

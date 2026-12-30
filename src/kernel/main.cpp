@@ -17,6 +17,7 @@
 #include <chicken/kernel/assert.h>
 #include <chicken/kernel/banner.h>
 #include <chicken/kernel/boot_info.h>
+#include <chicken/kernel/ctor_probe.h>
 #include <chicken/kernel/log.h>
 #include <chicken/kernel/panic.h>
 #include <chicken/memory/early_allocator.h>
@@ -30,13 +31,6 @@ using namespace chicken;
 using kernel::LogLevel;
 
 /* --- Private Helpers --- */
-
-// Proves that .init_array ran: the flag is only set by a real constructor.
-struct ConstructorProbe {
-    volatile bool ran = false;
-    __attribute__((noinline)) ConstructorProbe() { ran = true; }
-};
-ConstructorProbe constructor_probe;
 
 void init_display(const kernel::BootInfo& info) {
     if (!info.has_framebuffer || !graphics::g_framebuffer.init(info.framebuffer)) {
@@ -98,7 +92,7 @@ extern "C" [[noreturn]] void kernel_main() {
     kernel::log(LogLevel::Ok, "GDT and IDT loaded");
     kernel::log(LogLevel::Ok, "Limine handoff (base revision 4)");
     kernel::log(LogLevel::Ok, "Framebuffer console");
-    kernel::log_result(constructor_probe.ran, "C++ global constructors");
+    kernel::log_result(kernel::global_constructors_ran(), "C++ global constructors");
     init_memory();
     init_interrupts();
     kernel::log(LogLevel::Info, "Type 'help' to list commands");

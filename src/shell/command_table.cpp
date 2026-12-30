@@ -14,20 +14,22 @@ namespace {
 /* --- Internal Constants --- */
 
 const Command COMMANDS[] = {
-    {"info", Category::System, "Show the system summary", command_info},
-    {"memmap", Category::System, "Show the physical memory map", command_memmap},
-    {"dmesg", Category::System, "Show the kernel log", command_dmesg},
-    {"uptime", Category::System, "Show time since boot", command_uptime},
-    {"date", Category::System, "Show the date and time (UTC)", command_date},
-    {"help", Category::Console, "List all commands", command_help},
-    {"clear", Category::Console, "Clear the screen", command_clear},
-    {"history", Category::Console, "List recent commands", command_history},
-    {"echo", Category::Console, "Print text: echo <text>", command_echo},
-    {"colors", Category::Console, "Show the colour palette", command_colors},
-    {"cluck", Category::Fun, "Summon a chicken", command_cluck},
-    {"reboot", Category::Power, "Restart the machine", command_reboot},
-    {"halt", Category::Power, "Stop the CPU", command_halt},
-    {"panic", Category::Power, "Trigger Chicken Panic (#DE)", command_panic},
+    {"info", Category::System, "info", "Show the system summary", command_info},
+    {"memmap", Category::System, "memmap", "Show the physical memory map", command_memmap},
+    {"dmesg", Category::System, "dmesg", "Show the kernel log", command_dmesg},
+    {"uptime", Category::System, "uptime", "Show time since boot", command_uptime},
+    {"date", Category::System, "date", "Show the date and time (UTC)", command_date},
+    {"selftest", Category::System, "selftest", "Check hardware and kernel state", command_selftest},
+    {"help", Category::Console, "help [command]", "List commands or describe one", command_help},
+    {"clear", Category::Console, "clear", "Clear the screen", command_clear},
+    {"history", Category::Console, "history", "List recent commands", command_history},
+    {"echo", Category::Console, "echo <text>", "Print text", command_echo},
+    {"colors", Category::Console, "colors", "Show the colour palette", command_colors},
+    {"keytest", Category::Console, "keytest", "Show key events; Esc or Ctrl+C ends", command_keytest},
+    {"cluck", Category::Fun, "cluck", "Summon a chicken", command_cluck},
+    {"reboot", Category::Power, "reboot", "Restart the machine", command_reboot},
+    {"halt", Category::Power, "halt", "Stop the CPU", command_halt},
+    {"panic", Category::Power, "panic", "Trigger Chicken Panic (#DE)", command_panic},
 };
 
 } // namespace

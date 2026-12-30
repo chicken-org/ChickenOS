@@ -21,6 +21,8 @@ extern "C" {
 void pit_init(void);
 /** @brief IRQ0 handler: count one tick. */
 void pit_handle_irq(void);
+/** @brief Wait, bounded, for the next tick. Interrupts must be on. @return false if none came. */
+bool pit_is_running(void);
 /** @brief Ticks since pit_init(). @return Tick count. */
 uint64_t pit_ticks(void);
 /** @brief Whole seconds since pit_init(). @return Seconds. */

@@ -7,6 +7,7 @@
  */
 #include <chicken/arch/x86_64/cpuid.h>
 #include <chicken/drivers/pit.h>
+#include <chicken/drivers/rtc.h>
 #include <chicken/graphics/console.h>
 #include <chicken/graphics/framebuffer.h>
 #include <chicken/kernel/boot_info.h>
@@ -97,6 +98,11 @@ void command_info(const char*) {
     label("Hypervisor");
     g_console.write(arch::hypervisor_name(boot.cpu));
     g_console.put_char('\n');
+    char features[96];
+    arch::cpu_feature_list(boot.cpu.features, features, sizeof(features));
+    label("Features");
+    g_console.write(features);
+    g_console.put_char('\n');
     label("Firmware");
     g_console.write(kernel::firmware_name(boot.firmware));
     g_console.put_char('\n');
@@ -147,15 +153,25 @@ void command_info(const char*) {
 }
 
 void command_date(const char*) {
-    const kernel::BootInfo& boot = kernel::boot_info();
-    if (!boot.has_boot_time) {
-        g_console.write_colored("date: the firmware reported no boot time.\n",
-                                graphics::Color::Error);
+    char text[HUMAN_BUFFER_SIZE];
+    utc_time_t now;
+    if (rtc_read(&now)) {
+        format_utc_time(text, sizeof(text), &now);
+        g_console.write(text);
+        g_console.write(" (RTC)\n");
         return;
     }
-    // Boot time plus the PIT count; it drifts as the PIT does.
-    write_date(boot.boot_time + static_cast<int64_t>(pit_uptime_seconds()));
-    g_console.put_char('\n');
+    // Fallback: boot time plus the PIT count; it drifts as the PIT does.
+    const kernel::BootInfo& boot = kernel::boot_info();
+    int64_t stamp = 0;
+    if (boot.has_boot_time &&
+        timestamp_add(boot.boot_time, pit_uptime_seconds(), &stamp) &&
+        format_utc(text, sizeof(text), stamp)) {
+        g_console.write(text);
+        g_console.write(" (boot + PIT)\n");
+        return;
+    }
+    g_console.write_colored("date: no usable clock.\n", graphics::Color::Error);
 }
 
 void command_memmap(const char*) {

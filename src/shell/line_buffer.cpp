@@ -5,6 +5,7 @@
  *
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
+#include <chicken/lib/string.h>
 #include <chicken/shell/line_buffer.h>
 
 namespace chicken::shell {
@@ -12,12 +13,7 @@ namespace chicken::shell {
 /* --- Public API --- */
 
 void LineBuffer::set(const char* text) {
-    m_length = 0;
-    while (text[m_length] != '\0' && m_length + 1 < LINE_CAPACITY) {
-        m_text[m_length] = text[m_length];
-        ++m_length;
-    }
-    m_text[m_length] = '\0';
+    m_length = str_copy(m_text, sizeof(m_text), text);
     m_cursor = m_length;
 }
 
@@ -82,6 +78,38 @@ bool LineBuffer::word_right() {
         ++m_cursor;
     }
     return m_cursor != before;
+}
+
+bool LineBuffer::kill_to_start() {
+    if (m_cursor == 0) {
+        return false;
+    }
+    remove(0, m_cursor);
+    return true;
+}
+
+bool LineBuffer::kill_to_end() {
+    if (m_cursor >= m_length) {
+        return false;
+    }
+    m_length = m_cursor;
+    m_text[m_length] = '\0';
+    return true;
+}
+
+bool LineBuffer::delete_word_left() {
+    const size_t end = m_cursor;
+    if (!word_left()) {
+        return false;
+    }
+    remove(m_cursor, end);
+    return true;
+}
+
+void LineBuffer::remove(size_t begin, size_t end) {
+    memmove(m_text + begin, m_text + end, m_length - end + 1); // with the NUL
+    m_length -= end - begin;
+    m_cursor = begin;
 }
 
 } // namespace chicken::shell

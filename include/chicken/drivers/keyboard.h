@@ -23,6 +23,8 @@ typedef enum {
 
 /** @brief Initialise the controller and unmask IRQ1. @return Status. */
 keyboard_status_t keyboard_init(void);
+/** @brief @return What keyboard_init() reported; KEYBOARD_ABSENT before it ran. */
+keyboard_status_t keyboard_status(void);
 /** @brief IRQ1 handler: read one byte and queue any event. */
 void keyboard_handle_irq(void);
 /** @brief Take one queued event (single consumer). @param out Destination. @return false if empty. */

@@ -34,6 +34,12 @@ public:
     bool word_left();
     /** @brief Move to the start of the next word, or the end of the line. */
     bool word_right();
+    /** @brief Delete from the start of the line to the cursor. */
+    bool kill_to_start();
+    /** @brief Delete from the cursor to the end of the line. */
+    bool kill_to_end();
+    /** @brief Delete the spaces and word before the cursor. */
+    bool delete_word_left();
     /** @brief Move to the start. */
     void home() { m_cursor = 0; }
     /** @brief Move to the end. */
@@ -46,6 +52,8 @@ public:
     size_t cursor() const { return m_cursor; }
 
 private:
+    void remove(size_t begin, size_t end); // [begin, end); cursor to begin
+
     char m_text[LINE_CAPACITY]{};
     size_t m_length = 0;
     size_t m_cursor = 0;

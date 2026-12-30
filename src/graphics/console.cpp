@@ -8,6 +8,7 @@
 #include <chicken/graphics/console.h>
 #include <chicken/graphics/framebuffer.h>
 #include <chicken/graphics/scrollback.h>
+#include <chicken/graphics/scrollbar.h>
 #include <chicken/lib/format.h>
 
 namespace chicken::graphics {
@@ -70,6 +71,21 @@ void Console::repaint() {
             }
         }
     }
+    draw_scrollbar();
+}
+
+// Only shown while scrolled back; a full repaint erases it on return.
+void Console::draw_scrollbar() {
+    if (text.view_offset() == 0) {
+        return;
+    }
+    const int x = static_cast<int>(g_framebuffer.info().width) - SCROLLBAR_WIDTH;
+    const int track = static_cast<int>(g_framebuffer.info().height) - STATUS_BAR_HEIGHT;
+    const ScrollThumb thumb = scroll_thumb(text.rows(), text.rows() + text.max_offset(),
+                                           text.view_offset(), track);
+    g_framebuffer.fill_rect(x, STATUS_BAR_HEIGHT, SCROLLBAR_WIDTH, track, theme::SURFACE);
+    g_framebuffer.fill_rect(x, STATUS_BAR_HEIGHT + thumb.y, SCROLLBAR_WIDTH, thumb.height,
+                            theme::ACCENT);
 }
 
 // Brings the pixels up to date after one model operation.
@@ -94,6 +110,7 @@ void Console::sync(uint64_t view_top_before) {
             draw_cell(static_cast<int>(damage.line - top), column);
         }
     }
+    draw_scrollbar(); // new output changes the proportions of a scrolled view
 }
 
 // One character with the cursor already hidden.
@@ -118,7 +135,10 @@ void Console::emit_string(const char* string, Color color) {
 /* --- Public API --- */
 
 void Console::init() {
-    text.init(static_cast<int>(g_framebuffer.info().width) / CELL_WIDTH,
+    // The right margin belongs to the scrollbar, so text never paints over it.
+    text.init((static_cast<int>(g_framebuffer.info().width) - SCROLLBAR_WIDTH -
+               SCROLLBAR_GAP) /
+                  CELL_WIDTH,
               (static_cast<int>(g_framebuffer.info().height) - STATUS_BAR_HEIGHT) /
                   CELL_HEIGHT);
     m_ready = g_framebuffer.ready();

@@ -34,3 +34,13 @@ void pit_handle_irq(void) { ++tick_count; }
 uint64_t pit_ticks(void) { return tick_count; }
 
 uint64_t pit_uptime_seconds(void) { return tick_count / PIT_FREQUENCY_HZ; }
+
+bool pit_is_running(void) {
+    const uint64_t start = pit_ticks();
+    /* Spin rather than HLT: a dead timer would never wake the CPU. A port
+     * write takes about a microsecond, so this covers many tick periods. */
+    for (int i = 0; i < 200000 && pit_ticks() == start; ++i) {
+        io_wait();
+    }
+    return pit_ticks() != start;
+}

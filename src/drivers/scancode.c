@@ -11,6 +11,7 @@
 /* --- Internal Constants --- */
 
 #define RELEASE_BIT 0x80
+#define CODE_ESC 0x01
 #define PREFIX_EXTENDED 0xE0
 #define PREFIX_PAUSE 0xE1 /* E1 1D 45, then E1 9D C5 */
 #define CODE_LEFT_SHIFT 0x2A
@@ -59,6 +60,15 @@ static bool decode_extended(ScancodeDecoder* d, uint8_t key, bool pressed, KeyEv
 
 /* --- Public API --- */
 
+const char* key_type_name(uint8_t type) {
+    static const char* const names[] = {
+        "KEY_CHAR",      "KEY_ENTER",     "KEY_BACKSPACE", "KEY_TAB",   "KEY_DELETE",
+        "KEY_UP",        "KEY_DOWN",      "KEY_LEFT",      "KEY_RIGHT", "KEY_HOME",
+        "KEY_END",       "KEY_PAGE_UP",   "KEY_PAGE_DOWN", "KEY_ESC"};
+    _Static_assert(sizeof(names) / sizeof(names[0]) == KEY_ESC + 1, "name per key");
+    return type <= KEY_ESC ? names[type] : "KEY_?";
+}
+
 void scancode_reset(ScancodeDecoder* decoder) { *decoder = (ScancodeDecoder){0}; }
 
 bool scancode_decode(ScancodeDecoder* d, uint8_t code, KeyEvent* out) {
@@ -98,6 +108,9 @@ bool scancode_decode(ScancodeDecoder* d, uint8_t code, KeyEvent* out) {
     }
     if (!pressed) {
         return false;
+    }
+    if (key == CODE_ESC) {
+        return emit(d, KEY_ESC, 0, out);
     }
     const char c = keymap_translate(key, d->left_shift || d->right_shift, d->caps_lock);
     switch (c) {

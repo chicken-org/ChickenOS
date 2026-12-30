@@ -44,5 +44,7 @@ void test_shell_logic();
 void test_text_logic();
 /** @brief CPUID, dates, log tags and memory totals. */
 void test_identity();
+/** @brief Font orientation, CPU flags, Esc, line kills, scrollbar and RTC. */
+void test_diagnostics();
 
 #endif /* CHICKEN_TESTS_TEST_H */

@@ -81,8 +81,7 @@ void Framebuffer::blit(int x, int y, int width, int height,
     const int64_t end_y = height < screen_h - y ? height : screen_h - y;
 
     // Source pixels are 0x00RRGGBB, so a matching mode needs no conversion.
-    const bool native = m_info.red_shift == 16 && m_info.green_shift == 8 &&
-                        m_info.blue_shift == 0;
+    const bool native = native_format();
 
     for (int64_t dy = first_y; dy < end_y; ++dy) {
         const uint32_t* source = pixels + dy * stride;

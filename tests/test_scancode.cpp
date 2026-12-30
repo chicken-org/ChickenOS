@@ -74,6 +74,6 @@ void test_scancode() {
     CHECK(is(5, KEY_ENTER, 0, 0) && is(6, KEY_CHAR, '/', 0));
     feed({0xE1, 0x1D, 0x45, 0xE1, 0x9D, 0xC5, 0x1E}); // Pause leaks nothing
     CHECK(count == 1 && is(0, KEY_CHAR, 'a', 0));
-    feed({0x01, 0xE0, 0x5B, 0xFF, 0x00});
+    feed({0xE0, 0x5B, 0xFF, 0x00});
     CHECK(count == 0);
 }

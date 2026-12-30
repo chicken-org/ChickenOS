@@ -1,0 +1,108 @@
+/**
+ * @file    src/shell/commands_selftest.cpp
+ * @brief   selftest: live checks of drivers, CPU and display.
+ * @usage   Registered in command_table.cpp.
+ *
+ * Copyright (c) 2026 ChickenOS Project. All rights reserved.
+ */
+#include <chicken/drivers/keyboard.h>
+#include <chicken/drivers/pit.h>
+#include <chicken/drivers/rtc.h>
+#include <chicken/drivers/serial.h>
+#include <chicken/graphics/console.h>
+#include <chicken/graphics/font.h>
+#include <chicken/graphics/framebuffer.h>
+#include <chicken/graphics/scrollback.h>
+#include <chicken/kernel/boot_info.h>
+#include <chicken/kernel/ctor_probe.h>
+#include <chicken/kernel/log.h>
+#include <chicken/shell/command.h>
+
+namespace chicken::shell {
+
+using graphics::g_console;
+using kernel::LogLevel;
+
+namespace {
+
+/* --- Private Helpers --- */
+
+/** Prints tagged lines and keeps score. */
+struct Report {
+    unsigned ok = 0, warn = 0, fail = 0;
+
+    void begin(LogLevel level) {
+        ++(level == LogLevel::Ok ? ok : level == LogLevel::Warn ? warn : fail);
+        g_console.write_colored(kernel::log_tag(level), kernel::log_color(level));
+    }
+    void line(LogLevel level, const char* text) {
+        begin(level);
+        g_console.write(text);
+        g_console.put_char('\n');
+    }
+    void require(bool good, const char* name, LogLevel otherwise = LogLevel::Fail) {
+        line(good ? LogLevel::Ok : otherwise, name);
+    }
+};
+
+void check_input_and_time(Report& report) {
+    report.require(serial_is_ready(), "COM1 serial ready");
+    const keyboard_status_t keyboard = keyboard_status();
+    report.line(keyboard == KEYBOARD_OK         ? LogLevel::Ok
+                : keyboard == KEYBOARD_DEGRADED ? LogLevel::Warn
+                                                : LogLevel::Fail,
+                "PS/2 controller");
+    report.require(pit_is_running() && pit_ticks() > 0, "PIT ticking");
+    utc_time_t now;
+    report.require(rtc_read(&now), "CMOS RTC readable", LogLevel::Warn);
+    report.require(kernel::boot_info().has_boot_time, "Boot time fallback available",
+                   LogLevel::Warn);
+}
+
+void check_cpu(Report& report) {
+    const arch::CpuFeatures& cpu = kernel::boot_info().cpu.features;
+    report.require(cpu.pae, "CPU PAE (v0.2)");
+    report.require(cpu.nx, "CPU NX (v0.2)");
+    report.require(cpu.apic, "CPU APIC (v0.2)");
+    // Optional: v0.2 can drive the APIC through MMIO instead.
+    report.require(cpu.x2apic, "CPU x2APIC (optional)", LogLevel::Warn);
+}
+
+void check_display(Report& report) {
+    const graphics::Framebuffer& fb = graphics::g_framebuffer;
+    report.begin(fb.ready() ? LogLevel::Ok : LogLevel::Fail);
+    g_console.write("Framebuffer ");
+    g_console.write_uint(fb.info().width);
+    g_console.put_char('x');
+    g_console.write_uint(fb.info().height);
+    g_console.put_char('\n');
+    report.require(fb.native_format(), "Native 0x00RRGGBB fast path", LogLevel::Warn);
+    report.require(kernel::global_constructors_ran(), "C++ global constructors");
+    report.begin(LogLevel::Ok);
+    g_console.write("Scrollback ");
+    g_console.write_uint(graphics::SCROLLBACK_LINES);
+    g_console.write(" lines, font ");
+    g_console.write_uint(graphics::FONT_WIDTH);
+    g_console.put_char('x');
+    g_console.write_uint(graphics::FONT_HEIGHT);
+    g_console.put_char('\n');
+}
+
+} // namespace
+
+/* --- Public API --- */
+
+void command_selftest(const char*) {
+    Report report;
+    check_input_and_time(report);
+    check_cpu(report);
+    check_display(report);
+    g_console.write_uint(report.ok);
+    g_console.write(" ok, ");
+    g_console.write_uint(report.warn);
+    g_console.write(" warn, ");
+    g_console.write_uint(report.fail);
+    g_console.write(" fail\n");
+}
+
+} // namespace chicken::shell

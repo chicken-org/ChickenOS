@@ -27,7 +27,7 @@ void Framebuffer::draw_glyph(int x, int y, char c, uint32_t foreground,
         const uint8_t bits = glyph[line];
         uint32_t* pixel = row(y + line) + x;
         for (int column = 0; column < FONT_WIDTH; ++column) {
-            pixel[column] = (bits & (1u << column)) ? on : off;
+            pixel[column] = (bits & (0x80u >> column)) ? on : off;
         }
     }
 }

@@ -16,6 +16,8 @@ extern "C" {
 
 /** @brief Set up COM1 at 38400 8N1. @return true if the loopback test passes. */
 bool serial_init(void);
+/** @brief @return true if serial_init() passed its loopback test. */
+bool serial_is_ready(void);
 /** @brief Send one character; '\n' is sent as CR LF. @param c Character. */
 void serial_write_char(char c);
 /** @brief Send a string. @param text NUL-terminated string. */

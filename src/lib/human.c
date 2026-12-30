@@ -41,24 +41,28 @@ size_t format_bytes_human(char* buffer, size_t size, uint64_t bytes) {
     return str_append(buffer, size, UNITS[unit]);
 }
 
+void format_utc_time(char* buffer, size_t size, const utc_time_t* time) {
+    str_copy(buffer, size, "");
+    append_number(buffer, size, time->year, 4);
+    str_append(buffer, size, "-");
+    append_number(buffer, size, time->month, 2);
+    str_append(buffer, size, "-");
+    append_number(buffer, size, time->day, 2);
+    str_append(buffer, size, " ");
+    append_number(buffer, size, time->hour, 2);
+    str_append(buffer, size, ":");
+    append_number(buffer, size, time->minute, 2);
+    str_append(buffer, size, ":");
+    append_number(buffer, size, time->second, 2);
+    str_append(buffer, size, " UTC");
+}
+
 bool format_utc(char* buffer, size_t size, int64_t timestamp) {
     utc_time_t time;
     if (!unix_to_utc(timestamp, &time)) {
         str_copy(buffer, size, "unknown");
         return false;
     }
-    str_copy(buffer, size, "");
-    append_number(buffer, size, time.year, 4);
-    str_append(buffer, size, "-");
-    append_number(buffer, size, time.month, 2);
-    str_append(buffer, size, "-");
-    append_number(buffer, size, time.day, 2);
-    str_append(buffer, size, " ");
-    append_number(buffer, size, time.hour, 2);
-    str_append(buffer, size, ":");
-    append_number(buffer, size, time.minute, 2);
-    str_append(buffer, size, ":");
-    append_number(buffer, size, time.second, 2);
-    str_append(buffer, size, " UTC");
+    format_utc_time(buffer, size, &time);
     return true;
 }

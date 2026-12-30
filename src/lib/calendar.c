@@ -18,6 +18,23 @@ bool is_leap_year(uint32_t year) {
     return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
 }
 
+bool timestamp_add(int64_t base, uint64_t seconds, int64_t* out) {
+    /* The unsigned difference is the exact headroom, even for a negative base. */
+    if (out == NULL || seconds > (uint64_t)INT64_MAX - (uint64_t)base) {
+        return false;
+    }
+    *out = (int64_t)((uint64_t)base + seconds);
+    return true;
+}
+
+uint8_t days_in_month(uint32_t year, uint32_t month) {
+    static const uint8_t days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month < 1 || month > 12) {
+        return 0;
+    }
+    return (uint8_t)(days[month - 1] + (month == 2 && is_leap_year(year) ? 1 : 0));
+}
+
 bool unix_to_utc(int64_t timestamp, utc_time_t* out) {
     if (out == NULL || timestamp < 0 || timestamp > LAST_SUPPORTED) {
         return false;

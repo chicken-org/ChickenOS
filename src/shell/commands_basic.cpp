@@ -26,28 +26,67 @@ void pad(size_t used, size_t width) {
     }
 }
 
+const char* category_name(Category category) {
+    switch (category) {
+        case Category::System: return "System";
+        case Category::Console: return "Console";
+        case Category::Fun: return "Fun";
+        case Category::Power: break;
+    }
+    return "Power";
+}
+
+// help <name>: everything known about one command.
+void describe(const char* name, size_t length) {
+    for (size_t i = 0; i < command_count(); ++i) {
+        const Command& command = command_at(i);
+        if (strlen(command.name) != length || strncmp(command.name, name, length) != 0) {
+            continue;
+        }
+        g_console.write_colored(command.name, Color::Info);
+        g_console.write("  (");
+        g_console.write(category_name(command.category));
+        g_console.write(")\n  Usage: ");
+        g_console.write(command.usage);
+        g_console.write("\n  ");
+        g_console.write(command.help);
+        g_console.put_char('\n');
+        return;
+    }
+    g_console.write_colored("help: no command named '", Color::Error);
+    for (size_t i = 0; i < length; ++i) {
+        g_console.put_char(name[i]);
+    }
+    g_console.write_colored("'.\n", Color::Error);
+}
+
 } // namespace
 
 /* --- Public API --- */
 
-void command_help(const char*) {
+void command_help(const char* args) {
+    size_t asked = 0;
+    while (args[asked] != '\0' && args[asked] != ' ') {
+        ++asked;
+    }
+    if (asked > 0) {
+        describe(args, asked);
+        return;
+    }
     size_t widest = 0;
     for (size_t i = 0; i < command_count(); ++i) {
         const size_t length = strlen(command_at(i).name);
         widest = length > widest ? length : widest;
     }
-    const struct {
-        Category category;
-        const char* title;
-    } groups[] = {{Category::System, "System"}, {Category::Console, "Console"},
-                  {Category::Fun, "Fun"},       {Category::Power, "Power"}};
+    const Category groups[] = {Category::System, Category::Console, Category::Fun,
+                               Category::Power};
 
-    for (const auto& group : groups) {
-        g_console.write_colored(group.title, Color::Accent);
+    for (const Category group : groups) {
+        g_console.write_colored(category_name(group), Color::Accent);
         g_console.put_char('\n');
         for (size_t i = 0; i < command_count(); ++i) {
             const Command& command = command_at(i);
-            if (command.category != group.category) {
+            if (command.category != group) {
                 continue;
             }
             g_console.write("  ");
@@ -68,6 +107,9 @@ void command_help(const char*) {
         {"Up / Down", "Command history"},
         {"Left / Right", "Move in the line (Ctrl: by word)"},
         {"Home / End / Del", "Edit the line"},
+        {"Ctrl+A / Ctrl+E", "Start / end of line"},
+        {"Ctrl+U / Ctrl+K", "Delete to start / end"},
+        {"Ctrl+W", "Delete the previous word"},
         {"Tab", "Complete a command"},
         {"Ctrl+L", "New screen, scrollback kept"},
         {"Ctrl+C", "Discard the line"}};

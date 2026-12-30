@@ -31,20 +31,6 @@ void update_status() {
     graphics::status_bar_update(pit_uptime_seconds(), g_console.view_offset());
 }
 
-// Sleeps between events; every timer wakeup refreshes the clock.
-KeyEvent wait_for_key() {
-    KeyEvent event;
-    for (;;) {
-        update_status(); // main-loop context, never inside an IRQ
-        cpu_cli();       // close the gap between "queue empty" and HLT
-        if (keyboard_try_read_event(&event)) {
-            cpu_sti();
-            return event;
-        }
-        cpu_sti_hlt();
-    }
-}
-
 /** The line as it appears on screen. */
 struct Screen {
     graphics::TextPosition start{}; // first character after the prompt
@@ -157,9 +143,58 @@ void follow(const LineBuffer& line, Screen& screen, bool moved) {
     }
 }
 
+// Ctrl+A/E/U/K/W; anything else changes nothing and leaves the view alone.
+void control_edit(char letter, LineBuffer& line, Screen& screen) {
+    const size_t before = line.cursor();
+    switch (letter) {
+        case 'a':
+            line.home();
+            follow(line, screen, line.cursor() != before);
+            break;
+        case 'e':
+            line.end();
+            follow(line, screen, line.cursor() != before);
+            break;
+        case 'u':
+            if (line.kill_to_start()) {
+                snap();
+                screen.draw(line, 0);
+            }
+            break;
+        case 'k':
+            if (line.kill_to_end()) {
+                snap();
+                screen.draw(line, before);
+            }
+            break;
+        case 'w':
+            if (line.delete_word_left()) {
+                snap();
+                screen.draw(line, line.cursor());
+            }
+            break;
+        default: break;
+    }
+}
+
 } // namespace
 
 /* --- Public API --- */
+
+// Sleeps between events; every timer wakeup refreshes the clock.
+KeyEvent wait_for_key() {
+    KeyEvent event;
+    for (;;) {
+        update_status(); // main-loop context, never inside an IRQ
+        cpu_cli();       // close the gap between "queue empty" and HLT
+        if (keyboard_try_read_event(&event)) {
+            cpu_sti();
+            return event;
+        }
+        cpu_sti_hlt();
+    }
+}
+
 
 bool read_line(LineBuffer& line) {
     Screen screen;
@@ -190,14 +225,19 @@ bool read_line(LineBuffer& line) {
                 screen.prompt();
                 screen.draw(line, 0);
             }
+            control_edit(letter, line, screen);
             continue; // other Ctrl combinations type nothing
         }
 
-        // Modified vertical and line-end keys are unbound: they must not fall
-        // through to history or cursor movement.
+        // Modified vertical and line-end keys, and Alt+Left/Right, are unbound:
+        // they must not fall through to history or cursor movement.
         if ((key.modifiers & (KEY_MOD_CTRL | KEY_MOD_ALT)) != 0 &&
             (key.type == KEY_UP || key.type == KEY_DOWN || key.type == KEY_HOME ||
              key.type == KEY_END)) {
+            continue;
+        }
+        if ((key.modifiers & KEY_MOD_ALT) != 0 &&
+            (key.type == KEY_LEFT || key.type == KEY_RIGHT)) {
             continue;
         }
 

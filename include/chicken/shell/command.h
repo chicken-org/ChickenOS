@@ -19,6 +19,7 @@ enum class Category { System, Console, Fun, Power };
 struct Command {
     const char* name;                 /**< Word typed by the user. */
     Category category;                /**< help heading. */
+    const char* usage;                /**< Invocation syntax. */
     const char* help;                 /**< One-line description. */
     void (*handler)(const char* args); /**< Receives text after the name. */
 };
@@ -28,8 +29,12 @@ size_t command_count();
 /** @brief Get an entry. @param index Below command_count(). @return Command. */
 const Command& command_at(size_t index);
 
-/** @brief List commands. @param args Unused. */
+/** @brief List commands, or describe one. @param args Empty or a command name. */
 void command_help(const char* args);
+/** @brief Echo key events until Esc or Ctrl+C. @param args Unused. */
+void command_keytest(const char* args);
+/** @brief Check hardware and kernel state. @param args Unused. */
+void command_selftest(const char* args);
 /** @brief Clear the screen. @param args Unused. */
 void command_clear(const char* args);
 /** @brief Print the arguments. @param args Text. */

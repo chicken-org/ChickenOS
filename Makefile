@@ -38,6 +38,10 @@ COMMON := -ffreestanding -fno-stack-protector -nostdlib -mno-red-zone \
           -fno-optimize-sibling-calls -fno-asynchronous-unwind-tables \
           -fno-tree-loop-distribute-patterns -Wall -Wextra -Wshadow -Wundef -O2 -g -MMD -MP \
           -Iinclude -isystem third_party/limine
+# make WERROR=1 fails the build on any warning. Run make clean when changing it.
+ifeq ($(WERROR),1)
+COMMON += -Werror
+endif
 CFLAGS   := -std=c11 $(COMMON)
 CXXFLAGS := -std=c++20 $(COMMON) -fno-exceptions -fno-rtti -fno-use-cxa-atexit \
             -fno-threadsafe-statics
@@ -58,12 +62,12 @@ QEMU_FLAGS := -cdrom $(ISO) -serial stdio -m 256M
 # Host tests. Kernel libc names are renamed so they do not collide with the
 # host C library or the sanitizer interceptors.
 TEST_BIN   := $(BUILD)/tests/run_tests
-TEST_FLAGS := -g -O1 -Wall -Wextra -Wshadow -Wundef -Iinclude -fno-builtin \
+TEST_FLAGS := -g -O1 -Wall -Wextra -Wshadow -Wundef -Werror -Iinclude -fno-builtin \
               -fsanitize=address,undefined -fno-sanitize-recover=all \
               $(foreach f,memcpy memset memmove memcmp strlen strcmp strncmp,-D$(f)=ck_$(f))
 TEST_C_SRCS   := src/lib/memory.c src/lib/string.c src/lib/format.c \
                  src/drivers/keymap.c src/drivers/scancode.c \
-                 src/lib/human.c src/lib/calendar.c
+                 src/lib/human.c src/lib/calendar.c src/drivers/rtc_decode.c
 TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/early_allocator.cpp \
                  src/memory/hhdm.cpp src/graphics/framebuffer_validate.cpp \
                  src/kernel/log_buffer.cpp src/kernel/backtrace.cpp \
@@ -71,12 +75,17 @@ TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/early_allocator.cpp \
                  src/shell/history.cpp src/shell/completion.cpp \
                  src/graphics/font.cpp \
                  src/arch/x86_64/cpuid.cpp src/kernel/log_tags.cpp \
+                 src/graphics/scrollbar.cpp \
                  $(sort $(wildcard tests/*.cpp))
 TEST_OBJS := $(patsubst %,$(BUILD)/tests/%.o,$(TEST_C_SRCS) $(TEST_CXX_SRCS))
 
-.PHONY: all iso run run-uefi run-debug test clean help
+.PHONY: all font iso run run-uefi run-debug test clean help
 
 all: $(KERNEL)
+
+# Regenerate the glyph table from the vendored BDF.
+font:
+	python3 scripts/bdf2font.py third_party/spleen/spleen-8x16.bdf src/graphics/font.cpp
 
 $(BUILD)/%.c.o: src/%.c
 	@mkdir -p $(dir $@)
@@ -102,10 +111,11 @@ $(LIMINE_DIR)/limine:
 
 iso: $(ISO)
 
-$(ISO): $(KERNEL) boot/limine.conf $(LIMINE_DIR)/limine
+$(ISO): $(KERNEL) boot/limine.conf third_party/spleen/LICENSE $(LIMINE_DIR)/limine
 	rm -rf $(ISODIR)
 	@mkdir -p $(ISODIR)/boot/limine $(ISODIR)/EFI/BOOT
 	cp $(KERNEL) $(ISODIR)/boot/chickenos.elf
+	cp third_party/spleen/LICENSE $(ISODIR)/boot/SPLEEN-LICENSE
 	cp boot/limine.conf $(LIMINE_DIR)/limine-bios.sys \
 	   $(LIMINE_DIR)/limine-bios-cd.bin $(LIMINE_DIR)/limine-uefi-cd.bin \
 	   $(ISODIR)/boot/limine/
