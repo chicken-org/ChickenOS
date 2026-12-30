@@ -26,6 +26,7 @@ int main() {
     test_sanitizer();
     test_frame_allocator();
     test_page_table();
+    test_kernel_map();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

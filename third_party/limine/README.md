@@ -1,7 +1,8 @@
 <!--
 File      : third_party/limine/README.md
 Usage     : Records where the vendored Limine protocol header came from.
-Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
+Copyright : Copyright (c) 2026 ChickenOS Project.
+SPDX-License-Identifier: Apache-2.0
 -->
 
 `limine.h` is copied unmodified from

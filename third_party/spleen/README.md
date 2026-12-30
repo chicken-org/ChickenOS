@@ -1,7 +1,8 @@
 <!--
 File      : third_party/spleen/README.md
 Usage     : Provenance of the vendored console font.
-Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
+Copyright : Copyright (c) 2026 ChickenOS Project.
+SPDX-License-Identifier: Apache-2.0
 -->
 # Spleen 8x16
 

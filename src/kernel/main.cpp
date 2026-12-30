@@ -26,6 +26,7 @@
 #include <chicken/lib/string.h>
 #include <chicken/memory/early_allocator.h>
 #include <chicken/memory/hhdm.h>
+#include <chicken/memory/kernel_address_space.h>
 #include <chicken/memory/memory_map.h>
 #include <chicken/memory/pmm.h>
 #include <chicken/shell/shell.h>
@@ -79,7 +80,7 @@ void check_memory_map() {
     }
 }
 
-void init_memory() {
+void init_memory(const kernel::BootInfo& info) {
     check_memory_map();
 
     if (!memory::pmm_init()) {
@@ -91,6 +92,11 @@ void init_memory() {
     const char* const ready[] = {"PMM ready (", free_mib.text, " MiB free, bitmap ",
                                  bitmap_kib.text, " KiB)"};
     log_parts(true, ready);
+
+    if (const char* error = memory::kernel_address_space_init(info)) {
+        kernel::panic_message(error);
+    }
+    kernel::log(LogLevel::Ok, "Kernel page tables loaded (W^X, NX, WP)");
 
     if (!memory::early_allocator_init()) {
         kernel::panic_message("no usable memory for the early allocator");
@@ -146,7 +152,7 @@ extern "C" [[noreturn]] void kernel_main() {
     kernel::log(LogLevel::Ok, "Limine handoff (base revision 4)");
     kernel::log(LogLevel::Ok, "Framebuffer console");
     kernel::log_result(kernel::global_constructors_ran(), "C++ global constructors");
-    init_memory();
+    init_memory(info);
     init_interrupts();
     kernel::log(LogLevel::Info, "Type 'help' to list commands");
 

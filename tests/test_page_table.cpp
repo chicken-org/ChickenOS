@@ -238,6 +238,29 @@ void test_update_flags() {
     CHECK(update_flags(m.ops, m.pml4, 1ull << 47, W) == PageResult::NonCanonical);
 }
 
+void test_pat() {
+    FakeMemory m;
+    Translation t{};
+    constexpr uint64_t WC = PAGE_PAT | PAGE_WRITE_THROUGH;
+    constexpr uint64_t BIT7 = 1ull << 7;
+    CHECK(m.map(HIGH, 0x9000, W | WC) == OK);
+    CHECK((m.entry(HIGH, 3) & BIT7) != 0);
+    CHECK((m.entry(HIGH, 3) & PAGE_WRITE_THROUGH) != 0);
+    CHECK((m.entry(HIGH, 3) & PAGE_ADDR_MASK) == 0x9000); // bit 12 is address here
+    for (int level = 0; level < 3; ++level) {
+        CHECK((m.entry(HIGH, level) & BIT7) == 0); // there it would mean a large page
+    }
+    CHECK(m.look(HIGH, t) == OK && t.phys == 0x9000);
+    CHECK(t.flags == (PAGE_PRESENT | W | WC));
+
+    CHECK(update_flags(m.ops, m.pml4, HIGH, W) == OK); // caching follows the flags
+    CHECK((m.entry(HIGH, 3) & (BIT7 | PAGE_WRITE_THROUGH)) == 0);
+    CHECK(update_flags(m.ops, m.pml4, HIGH, WC) == OK);
+    CHECK(m.look(HIGH, t) == OK && t.flags == (PAGE_PRESENT | WC));
+    uint64_t phys = 0;
+    CHECK(unmap_page(m.ops, m.pml4, HIGH, phys) == OK && phys == 0x9000);
+}
+
 void test_effective_permissions() {
     FakeMemory m;
     Translation t{};
@@ -384,6 +407,7 @@ void test_page_table() {
     test_rejections();
     test_huge_pages();
     test_update_flags();
+    test_pat();
     test_effective_permissions();
     test_unmap_and_prune();
     test_out_of_memory();

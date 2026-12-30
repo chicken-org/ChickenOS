@@ -35,6 +35,8 @@ constexpr const char* firmware_name(Firmware firmware) {
 /** @brief What the kernel learns about the machine at entry. */
 struct BootInfo {
     uint64_t hhdm_offset;                  /**< Virtual address of physical 0. */
+    uint64_t kernel_phys_base;             /**< Where the image was loaded; 0 if unknown. */
+    uint64_t kernel_virt_base;             /**< Virtual address of that byte. */
     graphics::FramebufferInfo framebuffer; /**< Valid if has_framebuffer. */
     bool has_framebuffer;                  /**< A usable mode was found. */
     char bootloader_name[BOOT_STRING_CAPACITY];    /**< Copied: the original is reclaimable. */

@@ -45,7 +45,14 @@ constexpr uint64_t PAGE_DIRTY = 1ull << 6;
 /** @brief Page size bit in a PDPT or PD entry. In a 4 KiB entry bit 7 is PAT. */
 constexpr uint64_t PAGE_HUGE = 1ull << 7;
 constexpr uint64_t PAGE_GLOBAL = 1ull << 8;
-/** @brief Takes effect only once EFER.NXE is set (v0.2.4). */
+/**
+ * @brief Asks for the PAT bit of a 4 KiB page, in flags arguments and results.
+ *
+ * The entry holds PAT in bit 7, which is PAGE_HUGE higher up, so callers use
+ * this separate value and the helpers translate it. It is never stored as is.
+ */
+constexpr uint64_t PAGE_PAT = 1ull << 12;
+/** @brief Takes effect only once EFER.NXE is set. */
 constexpr uint64_t PAGE_NO_EXECUTE = 1ull << 63;
 
 /* --- Public API --- */
@@ -87,9 +94,10 @@ PageIndices page_indices(uint64_t virt);
 /**
  * @brief Map one 4 KiB page, creating tables as needed.
  *
- * PAGE_PRESENT is implied. Of flags, only write, user, caching, accessed,
- * dirty, global and no-execute are stored. Write and user are also added to the
- * entries above; no-execute never is. Nothing changes unless it returns Ok.
+ * PAGE_PRESENT is implied. Of flags, only write, user, caching (including
+ * PAGE_PAT), accessed, dirty, global and no-execute are stored. Write and user
+ * are also added to the entries above; no-execute never is. Nothing changes
+ * unless it returns Ok.
  */
 PageResult map_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,
                     uint64_t phys, uint64_t flags);

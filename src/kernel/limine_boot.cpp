@@ -31,6 +31,8 @@ LIMINE_REQUEST limine_memmap_request memmap_request = {
     .id = LIMINE_MEMMAP_REQUEST_ID, .revision = 0, .response = nullptr};
 LIMINE_REQUEST limine_hhdm_request hhdm_request = {
     .id = LIMINE_HHDM_REQUEST_ID, .revision = 0, .response = nullptr};
+LIMINE_REQUEST limine_executable_address_request address_request = {
+    .id = LIMINE_EXECUTABLE_ADDRESS_REQUEST_ID, .revision = 0, .response = nullptr};
 LIMINE_REQUEST limine_bootloader_info_request loader_request = {
     .id = LIMINE_BOOTLOADER_INFO_REQUEST_ID, .revision = 0, .response = nullptr};
 LIMINE_REQUEST limine_rsdp_request rsdp_request = {
@@ -116,6 +118,10 @@ bool boot_read_info(BootInfo& out) {
     }
     info.hhdm_offset = hhdm->offset;
     read_memory_map(*map);
+    if (const limine_executable_address_response* address = address_request.response) {
+        info.kernel_phys_base = address->physical_base;
+        info.kernel_virt_base = address->virtual_base;
+    }
 
     if (const limine_framebuffer_response* fb = framebuffer_request.response) {
         read_framebuffer(*fb);

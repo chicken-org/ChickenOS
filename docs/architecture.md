@@ -15,14 +15,15 @@ SPDX-License-Identifier: Apache-2.0
    constructors and calls `kernel_main`.
 3. `kernel_main` brings up serial, GDT, TSS and IDT, then `limine_boot.cpp` turns the
    loader's responses into `BootInfo` (no other file sees Limine types).
-4. The memory map is sanitized, then the console, PMM, early allocator, PIC, PIT
-   and keyboard follow; then `sti` and the shell.
+4. The memory map is sanitized, then the console and PMM follow. The kernel then
+   loads its own page tables, sets up the early allocator, PIC, PIT and
+   keyboard, runs `sti` and starts the shell.
 
 The kernel requests base revision 4, although upstream lists revisions 0-5 as
 deprecated. Revision 5 and later hand over with the local APIC's LINT0 masked,
 so the legacy PIC delivers nothing. Disabling the APIC through `IA32_APIC_BASE`
-was tried and does not help in QEMU. Moving to revision 6 therefore belongs with
-page table support: map the APIC registers and set LINT0 to ExtINT.
+was tried and does not help in QEMU. Moving to revision 6 therefore needs the
+APIC registers mapped and LINT0 set to ExtINT.
 
 ## Console and input
 
@@ -50,15 +51,31 @@ the console reserves a 4 pixel right margin for it.
 
 ## Address space
 
-| Range | Contents |
-| :--- | :--- |
-| `0xFFFFFFFF80000000` upward | Kernel image: requests (RW), text (RX), rodata (R), data (RW) |
-| HHDM offset + physical | Direct map of RAM; use `phys_to_virt()` |
-| Framebuffer pointer | Mapped by Limine; used as given |
+`kernel_map.cpp` plans these mappings from the sanitized memory map and the
+linker symbols; it is pure and host-tested. `kernel_address_space.cpp` builds the
+tables from PMM frames, and `paging_switch.cpp` sets `EFER.NXE` and `CR0.WP` and
+loads `CR3`. All pages are 4 KiB. If the tables cannot be built, the kernel
+panics while the loader's tables are still loaded.
 
-The page tables, the memory map responses and other loader data live in
-*bootloader reclaimable* memory. v0.2 must build its own page tables before
-reusing any of it.
+| Virtual range | Contents | Access |
+| :--- | :--- | :--- |
+| `0xFFFFFFFF80000000` upward | Limine requests | RW, NX |
+| | `.text` | RX |
+| | `.rodata`, `.init_array` | R, NX |
+| | `.data`, `.bss` | RW, NX |
+| HHDM offset + physical | Usable, loader reclaimable, kernel and modules, reserved (mapped), ACPI reclaimable and NVS | RW, NX |
+| HHDM view of text and rodata | The same frames as above | R, NX |
+| HHDM view of the framebuffer | Write-combining, PAT entry 5 | RW, NX |
+
+Nothing else is mapped: not address 0, not the lower half, not reserved or bad
+memory, and not device registers. A driver that needs MMIO, such as the APIC,
+has to map it first. The offset is the one Limine chose, so `phys_to_virt()` and
+the framebuffer pointer did not change.
+
+After the switch nothing reads loader memory: responses are copied into
+`BootInfo` and the memory map first, and the stack, GDT, IDT and TSS are the
+kernel's own. The loader's page tables stay in *bootloader reclaimable* memory
+until v0.2.6 frees it.
 
 ## Memory map
 
@@ -94,11 +111,14 @@ frame, or a reserved one above 1 MiB, is not detected. There is no locking yet.
 
 `page_table.cpp` edits 4-level tables through three callbacks (allocate, free,
 reach), so it runs on the host. `paging.cpp` supplies callbacks backed by the PMM
-and HHDM. Nothing loads `CR3` yet; only `selftest` uses it, on a temporary PML4.
+and HHDM. They build the kernel's tables, and `selftest` exercises a temporary
+PML4 that is never loaded.
 
 - Intermediate entries gain write and user rights as mappings need them, and
   never get no-execute: the leaf entry does the restricting.
 - 2 MiB and 1 GiB entries are read by `translate()` but never split or changed.
+- `PAGE_PAT` asks for the PAT bit of a 4 KiB page. It is not `PAGE_HUGE`, although
+  the entry keeps PAT in that bit. `translate()` does not report it for large pages.
 - A failed `map_page()` or `map_range()` frees the tables it created.
 - Unmapping frees tables that become empty, but never the PML4.
 - The helpers do not flush the TLB. A live address space needs `invlpg`,
@@ -124,7 +144,7 @@ Every other vector runs on the current stack. `RSP0`-`RSP2` stay zero until ther
 is a ring 3. Chicken Panic only follows `RBP` inside one of the three known
 stacks (`stack_region.cpp`).
 
-## Known limits in v0.2.3
+## Known limits in v0.2.4
 
 - No guard pages: an overflow of the kernel stack silently overwrites `.bss`
   instead of faulting, and the IST stacks are adjacent to each other.
@@ -138,10 +158,9 @@ stacks (`stack_region.cpp`).
 
 ## Rest of v0.2
 
-1. Own page tables and `CR3` switch: W^X, `CR0.WP` and `EFER.NXE` (v0.2.4).
-2. Stack guard pages (v0.2.5) and reclaiming loader memory (v0.2.6).
-3. Kernel heap (v0.2.7), then `operator new` on top of it (v0.2.8).
-4. Map the local APIC, then move to Limine base revision 6.
+1. Stack guard pages (v0.2.5) and reclaiming loader memory (v0.2.6).
+2. Kernel heap (v0.2.7), then `operator new` on top of it (v0.2.8).
+3. Map the local APIC, then move to Limine base revision 6.
 
 Later: multitasking, ring 3 and IPC (v0.3); PCI, AHCI and FAT32 (v0.4);
 networking (v0.5); graphics, mouse and desktop (v0.6); audio and daily apps

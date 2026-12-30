@@ -23,27 +23,39 @@ SECTIONS
     __kernel_start = .;
 
     .limine_requests : ALIGN(4K) {
+        __requests_start = .;
         KEEP(*(.limine_requests_start))
         KEEP(*(.limine_requests))
         KEEP(*(.limine_requests_end))
+        . = ALIGN(4K);
+        __requests_end = .;
     } :limine_requests
 
     .text : ALIGN(4K) {
         __text_start = .;
         *(.text .text.*)
+        . = ALIGN(4K);
         __text_end = .;
     } :text
 
-    .rodata : ALIGN(4K) { *(.rodata .rodata.*) *(.data.rel.ro .data.rel.ro.*) } :rodata
+    .rodata : ALIGN(4K) {
+        __rodata_start = .;
+        *(.rodata .rodata.*) *(.data.rel.ro .data.rel.ro.*)
+    } :rodata
 
     .init_array : ALIGN(8) {
         __init_array_start = .;
         KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)))
         KEEP(*(.init_array .ctors))
         __init_array_end = .;
+        . = ALIGN(4K);
+        __rodata_end = .; /* covers init_array too */
     } :rodata
 
-    .data : ALIGN(4K) { *(.data .data.*) } :data
+    .data : ALIGN(4K) {
+        __data_start = .; /* data and bss share their permissions */
+        *(.data .data.*)
+    } :data
 
     .bss : ALIGN(4K) {
         *(COMMON)

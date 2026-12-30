@@ -55,5 +55,7 @@ void test_sanitizer();
 void test_frame_allocator();
 /** @brief 4-level page-table helpers. */
 void test_page_table();
+/** @brief Kernel address space plan and its tables. */
+void test_kernel_map();
 
 #endif /* CHICKEN_TESTS_TEST_H */

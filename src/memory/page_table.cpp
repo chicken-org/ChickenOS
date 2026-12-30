@@ -20,6 +20,8 @@ constexpr int LEAF = LEVELS - 1;
 constexpr uint64_t SETTABLE =
     PAGE_WRITABLE | PAGE_USER | PAGE_WRITE_THROUGH | PAGE_CACHE_DISABLE |
     PAGE_ACCESSED | PAGE_DIRTY | PAGE_GLOBAL | PAGE_NO_EXECUTE;
+/** Where a 4 KiB entry keeps PAT. */
+constexpr uint64_t PTE_PAT = 1ull << 7;
 /** Permissions every level must grant before the CPU allows them. */
 constexpr uint64_t INHERITED = PAGE_WRITABLE | PAGE_USER;
 
@@ -30,6 +32,11 @@ struct Walk {
 };
 
 /* --- Private Helpers --- */
+
+/** The caller's flags as the bits of a 4 KiB entry. */
+uint64_t leaf_bits(uint64_t flags) {
+    return (flags & SETTABLE) | ((flags & PAGE_PAT) != 0 ? PTE_PAT : 0);
+}
 
 bool valid_table(uint64_t phys) {
     // Frame 0 is never a table here, which catches uninitialised values.
@@ -226,7 +233,7 @@ PageResult map_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,
     for (uint64_t* parent : parents) {
         *parent |= flags & INHERITED;
     }
-    *leaf = phys | (flags & SETTABLE) | PAGE_PRESENT;
+    *leaf = phys | leaf_bits(flags) | PAGE_PRESENT;
     return PageResult::Ok;
 }
 
@@ -269,10 +276,10 @@ PageResult update_flags(const PageTableOps& ops, uint64_t pml4_phys, uint64_t vi
     for (int level = 0; level < LEAF; ++level) {
         *walk.entry[level] |= flags & INHERITED;
     }
-    // PAGE_HUGE here keeps the PAT bit of the 4 KiB entry.
-    const uint64_t kept = PAGE_ADDR_MASK | PAGE_ACCESSED | PAGE_DIRTY | PAGE_HUGE;
+    // PAT is not kept: it is one of the three caching bits and follows flags.
+    const uint64_t kept = PAGE_ADDR_MASK | PAGE_ACCESSED | PAGE_DIRTY;
     *walk.entry[LEAF] =
-        (*walk.entry[LEAF] & kept) | (flags & SETTABLE) | PAGE_PRESENT;
+        (*walk.entry[LEAF] & kept) | leaf_bits(flags) | PAGE_PRESENT;
     return PageResult::Ok;
 }
 
@@ -319,7 +326,8 @@ PageResult translate(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,
                                  PAGE_ACCESSED | PAGE_DIRTY | PAGE_GLOBAL;
             out.phys = (entry & mask) + (virt & (size - 1));
             out.flags = PAGE_PRESENT | allowed | no_execute | (entry & own) |
-                        (large ? PAGE_HUGE : 0);
+                        (large ? PAGE_HUGE : 0) |
+                        (!large && (entry & PTE_PAT) != 0 ? PAGE_PAT : 0);
             out.page_size = size;
             return PageResult::Ok;
         }
