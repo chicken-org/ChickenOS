@@ -46,5 +46,7 @@ void test_text_logic();
 void test_identity();
 /** @brief Font orientation, CPU flags, Esc, line kills, scrollbar and RTC. */
 void test_diagnostics();
+/** @brief TSS layout, descriptor encoding and stack lookup. */
+void test_tss();
 
 #endif /* CHICKEN_TESTS_TEST_H */

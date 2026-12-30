@@ -195,7 +195,6 @@ KeyEvent wait_for_key() {
     }
 }
 
-
 bool read_line(LineBuffer& line) {
     Screen screen;
     line.set("");

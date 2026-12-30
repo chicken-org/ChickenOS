@@ -5,6 +5,8 @@
  *
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
+#include <chicken/arch/x86_64/idt.h>
+#include <chicken/arch/x86_64/tss.h>
 #include <chicken/drivers/keyboard.h>
 #include <chicken/drivers/pit.h>
 #include <chicken/drivers/rtc.h>
@@ -59,6 +61,16 @@ void check_input_and_time(Report& report) {
                    LogLevel::Warn);
 }
 
+void check_task_state(Report& report) {
+    report.require(arch::tss_loaded(), "Task register TR=0x18");
+    report.require(arch::tss_ist_ready(arch::IST_DOUBLE_FAULT) &&
+                       arch::idt_gate_ist(8) == arch::IST_DOUBLE_FAULT,
+                   "IST1 stack for #DF");
+    report.require(arch::tss_ist_ready(arch::IST_NMI) &&
+                       arch::idt_gate_ist(2) == arch::IST_NMI,
+                   "IST2 stack for #NMI");
+}
+
 void check_cpu(Report& report) {
     const arch::CpuFeatures& cpu = kernel::boot_info().cpu.features;
     report.require(cpu.pae, "CPU PAE (v0.2)");
@@ -96,6 +108,7 @@ void command_selftest(const char*) {
     Report report;
     check_input_and_time(report);
     check_cpu(report);
+    check_task_state(report);
     check_display(report);
     g_console.write_uint(report.ok);
     g_console.write(" ok, ");

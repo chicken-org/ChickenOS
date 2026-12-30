@@ -76,6 +76,7 @@ TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/early_allocator.cpp \
                  src/graphics/font.cpp \
                  src/arch/x86_64/cpuid.cpp src/kernel/log_tags.cpp \
                  src/graphics/scrollbar.cpp \
+                 src/arch/x86_64/tss_layout.cpp src/kernel/stack_region.cpp \
                  $(sort $(wildcard tests/*.cpp))
 TEST_OBJS := $(patsubst %,$(BUILD)/tests/%.o,$(TEST_C_SRCS) $(TEST_CXX_SRCS))
 

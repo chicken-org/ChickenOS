@@ -6,11 +6,13 @@
  * Copyright (c) 2026 ChickenOS Project. All rights reserved.
  */
 #include <chicken/arch/x86_64/cpu.h>
+#include <chicken/arch/x86_64/tss.h>
 #include <chicken/drivers/serial.h>
 #include <chicken/graphics/console.h>
 #include <chicken/graphics/framebuffer.h>
 #include <chicken/kernel/backtrace.h>
 #include <chicken/kernel/panic.h>
+#include <chicken/kernel/stack_region.h>
 #include <chicken/lib/format.h>
 
 extern "C" char kernel_stack_bottom[], kernel_stack_top[];
@@ -35,6 +37,7 @@ const char* const EXCEPTION_NAMES[32] = {
     "Reserved"};
 
 constexpr size_t MAX_TRACE_DEPTH = 16;
+constexpr size_t STACK_COUNT = 3;
 
 bool panicking = false;
 
@@ -100,9 +103,31 @@ void emit_registers(const arch::InterruptFrame& f) {
     }
 }
 
+/** Look an address up among the kernel stack and the two IST stacks. */
+StackRegion stack_holding(uint64_t address) {
+    const arch::IstStack ist1 = arch::tss_ist_stack(arch::IST_DOUBLE_FAULT);
+    const arch::IstStack ist2 = arch::tss_ist_stack(arch::IST_NMI);
+    const StackRegion stacks[STACK_COUNT] = {
+        {"kernel", reinterpret_cast<uint64_t>(kernel_stack_bottom),
+         reinterpret_cast<uint64_t>(kernel_stack_top)},
+        {"IST1 (#DF)", ist1.bottom, ist1.top},
+        {"IST2 (#NMI)", ist2.bottom, ist2.top}};
+    const StackRegion* found = find_stack(stacks, STACK_COUNT, address);
+    return found != nullptr ? *found : StackRegion{"unknown", 0, 0};
+}
+
+/** Name the stack this handler is executing on right now. */
+void emit_current_stack() {
+    emit("\n  Stack: ");
+    emit(stack_holding(reinterpret_cast<uint64_t>(__builtin_frame_address(0))).name);
+}
+
 void emit_backtrace(uint64_t rip, uint64_t frame_pointer) {
-    const BacktraceBounds bounds{reinterpret_cast<uint64_t>(kernel_stack_bottom),
-                                 reinterpret_cast<uint64_t>(kernel_stack_top),
+    // The interrupted code's frames can be on another stack than the handler:
+    // after #DF we run on IST1 while RBP still points into the kernel stack.
+    // An unknown pointer gives empty bounds, so nothing is dereferenced.
+    const StackRegion stack = stack_holding(frame_pointer);
+    const BacktraceBounds bounds{stack.low, stack.high,
                                  reinterpret_cast<uint64_t>(__text_start),
                                  reinterpret_cast<uint64_t>(__text_end)};
     uint64_t addresses[MAX_TRACE_DEPTH];
@@ -136,6 +161,7 @@ void panic_exception(const arch::InterruptFrame& frame) {
     emit_hex("   RSP=", frame.rsp);
     emit_hex("\n  RFLAGS=", frame.rflags);
     emit_hex("   CR2=", cpu_read_cr2());
+    emit_current_stack();
     emit("\n\n  General purpose registers:");
     emit_registers(frame);
     emit_backtrace(frame.rip, frame.rbp);
@@ -146,6 +172,8 @@ void panic_message(const char* message) {
     begin_screen();
     emit("  ");
     emit(message);
+    emit("\n");
+    emit_current_stack();
     emit_backtrace(0, reinterpret_cast<uint64_t>(__builtin_frame_address(0)));
     finish();
 }

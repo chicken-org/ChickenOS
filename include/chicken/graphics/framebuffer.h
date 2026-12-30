@@ -36,11 +36,11 @@ class Framebuffer {
 public:
     /** @brief Adopt a boot mode. @param info Mode. @return false unless it is usable 32-bit RGB. */
     bool init(const FramebufferInfo& info);
-    /** @brief @return true after a successful init(). */
     /** @brief @return true if the mode is 0x00RRGGBB, so blits can copy rows. */
     bool native_format() const {
         return m_info.red_shift == 16 && m_info.green_shift == 8 && m_info.blue_shift == 0;
     }
+    /** @brief @return true after a successful init(). */
     bool ready() const { return m_ready; }
     /** @brief @return The active mode. */
     const FramebufferInfo& info() const { return m_info; }

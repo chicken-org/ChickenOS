@@ -8,7 +8,6 @@
 #ifndef CHICKEN_KERNEL_CTOR_PROBE_H
 #define CHICKEN_KERNEL_CTOR_PROBE_H
 
-
 namespace chicken::kernel {
 
 /** @brief @return true only if .init_array was executed. */

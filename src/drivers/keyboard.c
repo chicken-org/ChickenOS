@@ -17,10 +17,9 @@ static KeyEvent queue[QUEUE_SIZE];
 static uint32_t head = 0; /* written only by the IRQ */
 static uint32_t tail = 0; /* written only by the reader */
 static ScancodeDecoder decoder;
+static keyboard_status_t init_status = KEYBOARD_ABSENT;
 
 /* --- Public API --- */
-
-static keyboard_status_t init_status = KEYBOARD_ABSENT;
 
 keyboard_status_t keyboard_status(void) { return init_status; }
 

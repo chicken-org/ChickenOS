@@ -1,11 +1,12 @@
 ; ============================================================================
 ; File      : src/arch/x86_64/descriptor_load.asm
-; Usage     : Loads the GDT and IDT on behalf of gdt.cpp and idt.cpp.
+; Usage     : Loads the GDT, IDT and task register for gdt, idt and tss.cpp.
 ; Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
 ; ============================================================================
 
 global gdt_load
 global idt_load
+global tss_load
 
 section .text
 bits 64
@@ -29,4 +30,9 @@ gdt_load:
 ; void idt_load(const DescriptorPointer* pointer)
 idt_load:
     lidt [rdi]
+    ret
+
+; void tss_load(uint16_t selector)
+tss_load:
+    ltr di                          ; also marks the descriptor busy
     ret

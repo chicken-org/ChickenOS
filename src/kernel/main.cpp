@@ -8,6 +8,7 @@
 #include <chicken/arch/x86_64/cpu.h>
 #include <chicken/arch/x86_64/gdt.h>
 #include <chicken/arch/x86_64/idt.h>
+#include <chicken/arch/x86_64/tss.h>
 #include <chicken/drivers/keyboard.h>
 #include <chicken/drivers/pic.h>
 #include <chicken/drivers/pit.h>
@@ -76,6 +77,7 @@ extern "C" [[noreturn]] void kernel_main() {
 
     // Installed first so that even early faults reach Chicken Panic (on COM1).
     arch::gdt_init();
+    arch::tss_init(); // before any IDT gate can name an IST stack
     arch::idt_init();
 
     kernel::BootInfo info{};
@@ -90,6 +92,7 @@ extern "C" [[noreturn]] void kernel_main() {
     kernel::print_banner(info);
     kernel::log_result(serial_ok, "COM1 serial");
     kernel::log(LogLevel::Ok, "GDT and IDT loaded");
+    kernel::log_result(arch::tss_loaded(), "TSS (TR=0x18), IST1 #DF, IST2 #NMI");
     kernel::log(LogLevel::Ok, "Limine handoff (base revision 4)");
     kernel::log(LogLevel::Ok, "Framebuffer console");
     kernel::log_result(kernel::global_constructors_ran(), "C++ global constructors");

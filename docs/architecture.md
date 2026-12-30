@@ -12,7 +12,7 @@ Copyright : Copyright (c) 2026 ChickenOS Project. All rights reserved.
    in 64-bit mode with paging on and interrupts off.
 2. `entry.asm` switches to the kernel's 16 KiB stack, zeroes `rbp`, runs C++
    constructors and calls `kernel_main`.
-3. `kernel_main` brings up serial, GDT and IDT, then `limine_boot.cpp` turns the
+3. `kernel_main` brings up serial, GDT, TSS and IDT, then `limine_boot.cpp` turns the
    loader's responses into `BootInfo` (no other file sees Limine types).
 4. Console, early allocator, PIC, PIT and keyboard follow; then `sti` and the shell.
 
@@ -63,22 +63,37 @@ reusing any of it.
 Vectors 0-31 are CPU exceptions and end in Chicken Panic. IRQ 0-15 are remapped
 to vectors 32-47. Every stub builds the same `InterruptFrame`.
 
-## Known limits in v0.1.1.3
+## Task state segment
 
-- No guard page under the stack and no TSS/IST1 for double faults.
+The GDT holds null, kernel code (`0x08`), kernel data (`0x10`) and a 16-byte TSS
+descriptor (`0x18`). `tss_layout.cpp` encodes that descriptor and is host-tested;
+`tss.cpp` owns the TSS and runs `ltr`, which marks the descriptor busy.
+
+| Slot | Vector | Stack |
+| :--- | :--- | :--- |
+| IST1 | 8, `#DF` | 16 KiB, `ist_stacks.asm` |
+| IST2 | 2, NMI | 16 KiB, `ist_stacks.asm` |
+
+Every other vector runs on the current stack. `RSP0`-`RSP2` stay zero until there
+is a ring 3. Chicken Panic only follows `RBP` inside one of the three known
+stacks (`stack_region.cpp`).
+
+## Known limits in v0.2.0
+
+- No guard pages: an overflow of the kernel stack silently overwrites `.bss`
+  instead of faulting, and the IST stacks are adjacent to each other.
 - `delete` does not reclaim memory.
 - One CPU core; legacy PIC, PIT and PS/2 only.
 - Scrolling reads back from the framebuffer, which can be slow on real hardware
   until double buffering arrives.
 - Backtraces can skip the caller of a frameless leaf function.
 
-## v0.2 plan
+## Rest of v0.2
 
-1. TSS with IST1 for the double-fault handler.
-2. Physical frame allocator fed by `memory_map`.
-3. Own page tables: W^X, guard pages, `CR0.WP` and `EFER.NXE` checked and set.
-4. Kernel heap replacing the early allocator behind `operator new`.
-5. Map the local APIC, then move to Limine base revision 6.
+1. Physical frame allocator fed by `memory_map`.
+2. Own page tables: W^X, guard pages, `CR0.WP` and `EFER.NXE` checked and set.
+3. Kernel heap replacing the early allocator behind `operator new`.
+4. Map the local APIC, then move to Limine base revision 6.
 
 Later: mouse and back buffer (v0.3), `gui/` compositor (v0.4), storage, FAT32,
 syscalls and multitasking (v0.5). `BootInfo::rsdp_address` is saved for ACPI.
