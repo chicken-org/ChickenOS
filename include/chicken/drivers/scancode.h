@@ -36,6 +36,7 @@ typedef struct {
 typedef struct {
     bool left_shift, right_shift, left_ctrl, right_ctrl, left_alt, right_alt;
     bool caps_lock, caps_held, extended;
+    bool num_lock_off, num_held; /**< Num Lock starts on, so zero means on. */
     uint8_t skip; /**< Bytes left in a Pause sequence. */
 } ScancodeDecoder;
 

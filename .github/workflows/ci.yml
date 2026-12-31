@@ -1,3 +1,6 @@
+# File      : .github/workflows/ci.yml
+# Usage     : GitHub Actions: host tests and a warning-free ISO build.
+# Copyright : Copyright (c) 2026 ChickenOS Project.
 # SPDX-License-Identifier: Apache-2.0
 name: CI
 

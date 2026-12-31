@@ -25,6 +25,8 @@
 #include <chicken/memory/pmm.h>
 #include <chicken/shell/command.h>
 
+extern "C" char __text_start[], __rodata_start[];
+
 namespace chicken::shell {
 
 using graphics::g_console;
@@ -166,11 +168,43 @@ void check_frames(Report& report) {
     report.require(usable && page_table_round_trip(), "Page tables (temporary PML4)");
 }
 
+// Reads the loaded tables; changes nothing.
+void check_address_space(Report& report) {
+    using namespace memory;
+    const PageTableOps& ops = kernel_page_table_ops();
+    const kernel::BootInfo& boot = kernel::boot_info();
+    uint64_t cr3 = 0;
+    asm volatile("mov %%cr3, %0" : "=r"(cr3));
+    const uint64_t pml4 = cr3 & PAGE_ADDR_MASK;
+
+    const uint64_t text = reinterpret_cast<uint64_t>(__text_start);
+    const uint64_t rodata = reinterpret_cast<uint64_t>(__rodata_start);
+    const uint64_t alias =
+        boot.hhdm_offset + boot.kernel_phys_base + (text - boot.kernel_virt_base);
+    // True if the page is mapped with exactly these write and execute bits.
+    const auto has = [&](uint64_t virt, uint64_t wanted) {
+        Translation found{};
+        return translate(ops, pml4, virt, found) == PageResult::Ok &&
+               (found.flags & (PAGE_WRITABLE | PAGE_NO_EXECUTE)) == wanted;
+    };
+    Translation found{};
+    report.require(translate(ops, pml4, 0, found) == PageResult::NotMapped,
+                   "Address 0 unmapped");
+    report.require(has(text, 0) && has(rodata, PAGE_NO_EXECUTE) &&
+                       has(alias, PAGE_NO_EXECUTE),
+                   "Kernel text and rodata read-only (W^X)");
+    constexpr uint64_t WC = PAGE_PAT | PAGE_WRITE_THROUGH;
+    report.require(translate(ops, pml4, graphics::g_framebuffer.info().address,
+                             found) == PageResult::Ok &&
+                       (found.flags & (WC | PAGE_CACHE_DISABLE)) == WC,
+                   "Framebuffer write-combining", LogLevel::Warn);
+}
+
 void check_cpu(Report& report) {
     const arch::CpuFeatures& cpu = kernel::boot_info().cpu.features;
-    report.require(cpu.pae, "CPU PAE (v0.2)");
-    report.require(cpu.nx, "CPU NX (v0.2)");
-    report.require(cpu.apic, "CPU APIC (v0.2)");
+    report.require(cpu.pae, "CPU PAE");
+    report.require(cpu.nx, "CPU NX");
+    report.require(cpu.apic, "CPU APIC");
     // Optional: v0.2 can drive the APIC through MMIO instead.
     report.require(cpu.x2apic, "CPU x2APIC (optional)", LogLevel::Warn);
 }
@@ -205,6 +239,7 @@ void command_selftest(const char*) {
     check_cpu(report);
     check_task_state(report);
     check_memory(report);
+    check_address_space(report);
     check_frames(report);
     check_display(report);
     g_console.write_uint(report.ok);

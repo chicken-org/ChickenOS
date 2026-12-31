@@ -35,6 +35,9 @@ The prompt is `coop> `. `help` lists everything, `help <command>` describes one.
 | `Ctrl+L` | Fresh screen, scrollback kept (`clear` erases it) |
 | `Ctrl+C` | Discard the line |
 
+The numeric keypad types digits; `Num Lock` or `Shift` turns it into navigation
+keys. The keyboard's Num Lock light is not updated.
+
 The scrollback holds 512 lines. The status bar shows uptime and, while you are
 scrolled up, `[SCROLL -N]`. The clock pauses while a command is running.
 
@@ -45,6 +48,9 @@ time will show local time under the UTC label. Without a readable clock it falls
 back to the Limine boot time plus PIT uptime.
 
 ## Reading a panic
+
+For a page fault, `Cause:` says what was attempted and `CR2` says where. Address 0,
+writes to code or constants, and execution from data all fault.
 
 The `Stack:` line names the stack the panic handler is running on: `kernel`,
 `IST1 (#DF)` or `IST2 (#NMI)`. A double fault or NMI switches to its own stack,

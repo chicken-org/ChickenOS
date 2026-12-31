@@ -19,17 +19,17 @@ Every step ends with:
 ---
 
 ## Phase 0 — Finish the Base (`v0.1`)
-- [ ] **`v0.1.1.3`** — Spleen 8×16 font (BSD-2-Clause), CPU feature flags (`PAE`, `NX`, `APIC`, `x2APIC`), `KEY_ESC` + `keytest`, `Ctrl+A/E/U/K/W`, `help <cmd>`, scrollbar thumb, CMOS RTC `date`, `selftest`, `WERROR=1`, human commit messages
+- [x] **`v0.1.1.3`** — Spleen 8×16 font (BSD-2-Clause), CPU feature flags (`PAE`, `NX`, `APIC`, `x2APIC`), `KEY_ESC` + `keytest`, `Ctrl+A/E/U/K/W`, `help <cmd>`, scrollbar thumb, CMOS RTC `date`, `selftest`, `WERROR=1`, human commit messages
 - [ ] **`v0.1.2`** — Smoke-test everything on QEMU BIOS, QEMU UEFI, and VirtualBox (BIOS + UEFI); fix any tiny issue found; tag `v0.1.2`
 
 ---
 
 ## Phase 1 — Memory, Protection & APIC (`v0.2`)
-- [ ] **`v0.2.0`** — 64-bit TSS descriptor + `ltr` + dedicated `IST1` (`#DF`) and `IST2` (`#NMI`) stacks
-- [ ] **`v0.2.1`** — Memory map sanitizer (pure logic + host tests: sort, merge, reserved-wins overlap handling, 4 KiB align)
-- [ ] **`v0.2.2`** — Physical Memory Manager (PMM): bitmap frame allocator (`alloc_frame`, `free_frame`, `alloc_contiguous` for DMA) + host tests
-- [ ] **`v0.2.3`** — 4-level page-table helpers (`map_page`, `unmap_page`, `P`/`RW`/`NX`/`USER`/`UC`/`WC` flags, `invlpg`) + host tests
-- [ ] **`v0.2.4`** — Build our own kernel PML4 (using `EXECUTABLE_ADDRESS_REQUEST`) & switch `CR3`: enforce W^X, enable `CR0.WP` + `EFER.NXE`, **unmap `0x0`**
+- [x] **`v0.2.0`** — 64-bit TSS descriptor + `ltr` + dedicated `IST1` (`#DF`) and `IST2` (`#NMI`) stacks
+- [x] **`v0.2.1`** — Memory map sanitizer (pure logic + host tests: sort, merge, reserved-wins overlap handling, 4 KiB align)
+- [x] **`v0.2.2`** — Physical Memory Manager (PMM): bitmap frame allocator (`alloc_frame`, `free_frame`, `alloc_contiguous` for DMA) + host tests
+- [x] **`v0.2.3`** — 4-level page-table helpers (`map_page`, `unmap_page`, `P`/`RW`/`NX`/`USER`/`UC`/`WC` flags, `invlpg`) + host tests
+- [x] **`v0.2.4`** — Build our own kernel PML4 (using `EXECUTABLE_ADDRESS_REQUEST`) & switch `CR3`: enforce W^X, enable `CR0.WP` + `EFER.NXE`, **unmap `0x0`**
 - [ ] **`v0.2.5`** — Unmapped 4 KiB **guard page** beneath the kernel stack (verify overflow triggers `#DF` on `IST1`!)
 - [ ] **`v0.2.6`** — Safely reclaim Limine `BootloaderReclaimable` frames into the PMM
 - [ ] **`v0.2.7`** — Kernel Heap v1 (`kmalloc`, `kfree`, splitting, coalescing, aligned alloc, magic canaries, double-free panic) + host stress tests

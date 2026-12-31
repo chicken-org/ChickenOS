@@ -77,4 +77,21 @@ void test_scancode() {
     CHECK(count == 1 && is(0, KEY_CHAR, 'a', 0));
     feed({0xE0, 0x5B, 0xFF, 0x00});
     CHECK(count == 0);
+
+    scancode_reset(&decoder); // keypad, Num Lock on
+    feed({0x47, 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53});
+    const char digits[] = "789-456+1230.";
+    CHECK(count == 13);
+    for (size_t i = 0; i < 13; ++i) {
+        CHECK(is(i, KEY_CHAR, digits[i], 0));
+    }
+    feed({0xC7, 0xD3}); // releases are silent
+    CHECK(count == 0);
+    feed({0x45, 0x45, 0xC5, 0x48, 0x4C, 0x52, 0x4A, 0x53}); // held key toggles once
+    CHECK(count == 3 && is(0, KEY_UP, 0, 0) && is(1, KEY_CHAR, '-', 0));
+    CHECK(is(2, KEY_DELETE, 0, 0));
+    feed({0x2A, 0x48, 0xAA}); // Shift inverts: digits again
+    CHECK(count == 1 && is(0, KEY_CHAR, '8', KEY_MOD_SHIFT));
+    feed({0x45, 0xC5, 0x2A, 0x49, 0xAA});
+    CHECK(count == 1 && is(0, KEY_PAGE_UP, 0, KEY_MOD_SHIFT));
 }

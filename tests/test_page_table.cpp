@@ -261,6 +261,29 @@ void test_pat() {
     CHECK(unmap_page(m.ops, m.pml4, HIGH, phys) == OK && phys == 0x9000);
 }
 
+uint64_t flushed_address;
+size_t flushes;
+
+void count_flush(void*, uint64_t virt) {
+    flushed_address = virt;
+    ++flushes;
+}
+
+void test_flush() {
+    FakeMemory m;
+    m.ops.flush = count_flush;
+    uint64_t phys = 0;
+    flushes = 0;
+    CHECK(m.map(HIGH, 0x9000, W) == OK);
+    CHECK(flushes == 0); // nothing can be cached for a page that was absent
+    CHECK(update_flags(m.ops, m.pml4, HIGH, 0) == OK);
+    CHECK(flushes == 1 && flushed_address == HIGH);
+    CHECK(update_flags(m.ops, m.pml4, HIGH + PAGE_SIZE, 0) != OK);
+    CHECK(flushes == 1);
+    CHECK(unmap_page(m.ops, m.pml4, HIGH, phys, false) == OK);
+    CHECK(flushes == 2 && flushed_address == HIGH);
+}
+
 void test_effective_permissions() {
     FakeMemory m;
     Translation t{};
@@ -408,6 +431,7 @@ void test_page_table() {
     test_huge_pages();
     test_update_flags();
     test_pat();
+    test_flush();
     test_effective_permissions();
     test_unmap_and_prune();
     test_out_of_memory();

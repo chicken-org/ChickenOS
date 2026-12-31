@@ -22,6 +22,9 @@
 #define CODE_CAPS_LOCK 0x3A
 #define CODE_ENTER 0x1C
 #define CODE_SLASH 0x35
+#define CODE_NUM_LOCK 0x45
+#define KEYPAD_FIRST 0x47 /* keypad 7 */
+#define KEYPAD_LAST 0x53  /* keypad . */
 
 /* --- Private Helpers --- */
 
@@ -57,6 +60,29 @@ static bool decode_extended(ScancodeDecoder* d, uint8_t key, bool pressed, KeyEv
         default: return false;
     }
     return pressed && emit(d, type, 0, out);
+}
+
+/* Without E0 these codes are the numeric keypad. Num Lock picks digits or
+ * navigation, and Shift inverts it, as on any PC. */
+static bool decode_keypad(const ScancodeDecoder* d, uint8_t key, KeyEvent* out) {
+    static const char characters[] = "789-456+1230.";
+    /* KEY_CHAR marks a position with no navigation meaning. */
+    static const uint8_t navigation[] = {
+        KEY_HOME, KEY_UP,  KEY_PAGE_UP, KEY_CHAR, KEY_LEFT,      KEY_CHAR, KEY_RIGHT,
+        KEY_CHAR, KEY_END, KEY_DOWN,    KEY_PAGE_DOWN, KEY_CHAR, KEY_DELETE};
+    _Static_assert(sizeof(navigation) == KEYPAD_LAST - KEYPAD_FIRST + 1, "one per key");
+    const int index = key - KEYPAD_FIRST;
+    const char c = characters[index];
+    if (c == '-' || c == '+') {
+        return emit(d, KEY_CHAR, c, out);
+    }
+    const bool shift = d->left_shift || d->right_shift;
+    if (d->num_lock_off == shift) {
+        return emit(d, KEY_CHAR, c, out);
+    }
+    /* Keypad 5 and 0 (Insert) do nothing when navigating. */
+    return navigation[index] != KEY_CHAR &&
+           emit(d, (KeyType)navigation[index], 0, out);
 }
 
 /* --- Public API --- */
@@ -105,6 +131,12 @@ bool scancode_decode(ScancodeDecoder* d, uint8_t code, KeyEvent* out) {
             }
             d->caps_held = pressed;
             return false;
+        case CODE_NUM_LOCK:
+            if (pressed && !d->num_held) {
+                d->num_lock_off = !d->num_lock_off;
+            }
+            d->num_held = pressed;
+            return false;
         default: break;
     }
     if (!pressed) {
@@ -112,6 +144,9 @@ bool scancode_decode(ScancodeDecoder* d, uint8_t code, KeyEvent* out) {
     }
     if (key == CODE_ESC) {
         return emit(d, KEY_ESC, 0, out);
+    }
+    if (key >= KEYPAD_FIRST && key <= KEYPAD_LAST) {
+        return decode_keypad(d, key, out);
     }
     const char c = keymap_translate(key, d->left_shift || d->right_shift, d->caps_lock);
     switch (c) {

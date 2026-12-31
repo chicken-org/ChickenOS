@@ -12,6 +12,7 @@
 #include <chicken/graphics/console.h>
 #include <chicken/graphics/framebuffer.h>
 #include <chicken/kernel/backtrace.h>
+#include <chicken/kernel/page_fault.h>
 #include <chicken/kernel/panic.h>
 #include <chicken/kernel/stack_region.h>
 #include <chicken/lib/format.h>
@@ -39,6 +40,8 @@ const char* const EXCEPTION_NAMES[32] = {
 
 constexpr size_t MAX_TRACE_DEPTH = 16;
 constexpr size_t STACK_COUNT = 3;
+
+constexpr uint64_t PAGE_FAULT_VECTOR = 14;
 
 bool panicking = false;
 
@@ -158,6 +161,10 @@ void panic_exception(const arch::InterruptFrame& frame) {
     emit(": ");
     emit(frame.vector < 32 ? EXCEPTION_NAMES[frame.vector] : "Unknown");
     emit_hex("\n  Error code: ", frame.error_code);
+    if (frame.vector == PAGE_FAULT_VECTOR) {
+        emit("\n  Cause: ");
+        emit(page_fault_cause(frame.error_code));
+    }
     emit_hex("\n\n  RIP=", frame.rip);
     emit_hex("   RSP=", frame.rsp);
     emit_hex("\n  RFLAGS=", frame.rflags);

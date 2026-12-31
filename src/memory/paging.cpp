@@ -22,9 +22,14 @@ void release(void*, uint64_t phys) { pmm_free_frame(phys); }
 
 void* reach(void*, uint64_t phys) { return phys_to_virt(phys); }
 
+// Harmless when the changed tables are not the loaded ones.
+void invalidate(void*, uint64_t virt) {
+    asm volatile("invlpg (%0)" : : "r"(virt) : "memory");
+}
+
 /* --- Internal Constants --- */
 
-constexpr PageTableOps KERNEL_OPS{nullptr, allocate, release, reach};
+constexpr PageTableOps KERNEL_OPS{nullptr, allocate, release, reach, invalidate};
 
 } // namespace
 

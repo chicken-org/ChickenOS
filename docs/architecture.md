@@ -117,6 +117,7 @@ PML4 that is never loaded.
 - Intermediate entries gain write and user rights as mappings need them, and
   never get no-execute: the leaf entry does the restricting.
 - 2 MiB and 1 GiB entries are read by `translate()` but never split or changed.
+- `unmap_page()` and `update_flags()` call `invlpg` through the `flush` callback.
 - `PAGE_PAT` asks for the PAT bit of a 4 KiB page. It is not `PAGE_HUGE`, although
   the entry keeps PAT in that bit. `translate()` does not report it for large pages.
 - A failed `map_page()` or `map_range()` frees the tables it created.
@@ -144,7 +145,7 @@ Every other vector runs on the current stack. `RSP0`-`RSP2` stay zero until ther
 is a ring 3. Chicken Panic only follows `RBP` inside one of the three known
 stacks (`stack_region.cpp`).
 
-## Known limits in v0.2.4
+## Known limits in v0.2.4.1
 
 - No guard pages: an overflow of the kernel stack silently overwrites `.bss`
   instead of faulting, and the IST stacks are adjacent to each other.

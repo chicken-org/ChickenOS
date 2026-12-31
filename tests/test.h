@@ -57,5 +57,7 @@ void test_frame_allocator();
 void test_page_table();
 /** @brief Kernel address space plan and its tables. */
 void test_kernel_map();
+/** @brief Page fault error code text. */
+void test_page_fault();
 
 #endif /* CHICKEN_TESTS_TEST_H */

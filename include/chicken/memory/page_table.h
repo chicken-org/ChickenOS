@@ -77,6 +77,11 @@ struct PageTableOps {
     void (*free_table)(void* context, uint64_t phys);
     /** Writable pointer to a table frame. */
     void* (*phys_to_virt)(void* context, uint64_t phys);
+    /**
+     * Drop any cached translation of one address. Called when a mapping is
+     * removed or changed. May be null for tables no CPU is using.
+     */
+    void (*flush)(void* context, uint64_t virt) = nullptr;
 };
 
 /** @brief What an address resolves to. */

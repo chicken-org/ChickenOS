@@ -38,6 +38,12 @@ uint64_t leaf_bits(uint64_t flags) {
     return (flags & SETTABLE) | ((flags & PAGE_PAT) != 0 ? PTE_PAT : 0);
 }
 
+void flush(const PageTableOps& ops, uint64_t virt) {
+    if (ops.flush != nullptr) {
+        ops.flush(ops.context, virt);
+    }
+}
+
 bool valid_table(uint64_t phys) {
     // Frame 0 is never a table here, which catches uninitialised values.
     return phys != 0 && (phys & ~PAGE_ADDR_MASK) == 0;
@@ -249,6 +255,7 @@ PageResult unmap_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt
     }
     out_phys = *walk.entry[LEAF] & PAGE_ADDR_MASK;
     *walk.entry[LEAF] = 0;
+    flush(ops, virt);
 
     if (prune_empty && ops.free_table != nullptr) {
         // Bottom up, stopping at the first table still in use. The PML4 stays.
@@ -257,6 +264,7 @@ PageResult unmap_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt
                 break;
             }
             *walk.entry[level - 1] = 0; // unlink before the frame is reused
+            flush(ops, virt);           // the CPU caches upper entries too
             ops.free_table(ops.context, walk.table[level]);
         }
     }
@@ -280,6 +288,7 @@ PageResult update_flags(const PageTableOps& ops, uint64_t pml4_phys, uint64_t vi
     const uint64_t kept = PAGE_ADDR_MASK | PAGE_ACCESSED | PAGE_DIRTY;
     *walk.entry[LEAF] =
         (*walk.entry[LEAF] & kept) | leaf_bits(flags) | PAGE_PRESENT;
+    flush(ops, virt);
     return PageResult::Ok;
 }
 
