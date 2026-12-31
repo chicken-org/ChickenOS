@@ -205,7 +205,10 @@ void command_memmap(const char*) {
     g_console.write_colored(RULE, graphics::Color::Accent);
     const memory::SanitizeStats& stats = memory::memory_map_sanitize_stats();
     count_row("Raw regions", stats.raw_count);
-    count_row("Sanitized regions", memory::memory_map_count());
+    count_row("Sanitized regions", stats.final_count);
+    if (memory::memory_map_count() != stats.final_count) {
+        count_row("After reclaim", memory::memory_map_count());
+    }
     if (stats.overlaps_resolved > 0) {
         count_row("Overlaps resolved", stats.overlaps_resolved);
     }

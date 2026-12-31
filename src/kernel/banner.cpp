@@ -13,6 +13,7 @@
 #include <chicken/lib/human.h>
 #include <chicken/lib/string.h>
 #include <chicken/memory/memory_map.h>
+#include <chicken/memory/reclaim.h>
 
 namespace chicken::kernel {
 
@@ -42,7 +43,12 @@ void emit(const char* text, graphics::Color color) {
 void print_banner(const BootInfo& info) {
     using graphics::Color;
     char ram[HUMAN_BUFFER_SIZE];
-    format_bytes_human(ram, sizeof(ram), memory::memory_map_usable_bytes());
+    // Counts loader memory, which is reclaimed a few lines into boot, so this
+    // matches what info reports afterwards.
+    format_bytes_human(ram, sizeof(ram),
+                       memory::memory_map_usable_bytes() +
+                           memory::reclaimable_bytes(memory::memory_map_data(),
+                                                     memory::memory_map_count()));
 
     emit(LOGO, Color::Accent);
     emit(RULE, Color::Accent);

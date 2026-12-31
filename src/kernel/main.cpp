@@ -24,6 +24,7 @@
 #include <chicken/kernel/panic.h>
 #include <chicken/lib/format.h>
 #include <chicken/lib/string.h>
+#include <chicken/memory/bootloader_reclaim.h>
 #include <chicken/memory/early_allocator.h>
 #include <chicken/memory/hhdm.h>
 #include <chicken/memory/kernel_address_space.h>
@@ -106,6 +107,30 @@ void init_memory(const kernel::BootInfo& info) {
     log_parts(true, pool);
 }
 
+// Last user of the loader's memory: every response has been copied by now.
+void reclaim_loader_memory(const kernel::BootInfo& info) {
+    kernel::boot_drop_loader_responses();
+    memory::ReclaimStats stats{};
+    if (!memory::reclaim_bootloader_memory(info, stats)) {
+        kernel::log(LogLevel::Warn,
+                    "Bootloader memory kept: live structures not located");
+        return;
+    }
+    const Number kib(stats.bytes >> 10);
+    const char* const done[] = {"Bootloader memory reclaimed (", kib.text, " KiB)"};
+    log_parts(true, done);
+    if (stats.kept_regions > 0) {
+        const Number kept(stats.kept_regions);
+        const char* const parts[] = {"Kept ", kept.text,
+                                     " bootloader region(s) still in use"};
+        char text[96] = "";
+        for (const char* part : parts) {
+            str_append(text, sizeof(text), part);
+        }
+        kernel::log(LogLevel::Warn, text);
+    }
+}
+
 void init_interrupts() {
     pic_init();
     kernel::log(LogLevel::Ok, "PIC remapped to vectors 32-47");
@@ -153,6 +178,7 @@ extern "C" [[noreturn]] void kernel_main() {
     kernel::log(LogLevel::Ok, "Framebuffer console");
     kernel::log_result(kernel::global_constructors_ran(), "C++ global constructors");
     init_memory(info);
+    reclaim_loader_memory(info);
     init_interrupts();
     kernel::log(LogLevel::Info, "Type 'help' to list commands");
 

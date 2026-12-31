@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/memory_map.h>
+#include <chicken/memory/reclaim.h>
 #include <chicken/memory/sanitizer.h>
 
 namespace chicken::memory {
@@ -17,6 +18,7 @@ namespace {
 
 Region regions[MEMORY_MAP_CAPACITY];
 size_t region_count = 0;
+Region reclaimed[MEMORY_MAP_CAPACITY]; // the next table, while it is built
 size_t dropped_count = 0;
 SanitizeStats last_stats{};
 
@@ -54,6 +56,18 @@ void memory_map_sanitize() {
     // and splits that no longer fit.
     dropped_count += last_stats.dropped_count;
     last_stats.dropped_count = dropped_count;
+}
+
+ReclaimStats memory_map_reclaim(const PhysRange* needed, size_t needed_count,
+                                PhysRange* released, size_t& released_count) {
+    ReclaimStats stats{};
+    region_count = plan_reclaim(regions, region_count, needed, needed_count,
+                                reclaimed, MEMORY_MAP_CAPACITY, released,
+                                released_count, stats);
+    for (size_t i = 0; i < region_count; ++i) {
+        regions[i] = reclaimed[i];
+    }
+    return stats;
 }
 
 bool memory_map_is_sanitized() {

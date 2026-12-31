@@ -146,6 +146,17 @@ bool boot_read_info(BootInfo& out) {
     return true;
 }
 
+void boot_drop_loader_responses() {
+    framebuffer_request.response = nullptr;
+    memmap_request.response = nullptr;
+    hhdm_request.response = nullptr;
+    address_request.response = nullptr;
+    loader_request.response = nullptr;
+    rsdp_request.response = nullptr;
+    firmware_request.response = nullptr;
+    date_request.response = nullptr;
+}
+
 const BootInfo& boot_info() { return info; }
 
 } // namespace chicken::kernel

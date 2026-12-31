@@ -18,6 +18,10 @@ namespace {
 
 FrameAllocator frames;
 bool ready = false;
+bool reclaim_ran = false;
+uint64_t reclaimed_bytes = 0;
+size_t kept_regions = 0;
+PhysRange released[MEMORY_MAP_CAPACITY]; // too large for the kernel stack
 
 } // namespace
 
@@ -25,6 +29,9 @@ bool ready = false;
 
 bool pmm_init() {
     ready = false;
+    reclaim_ran = false;
+    reclaimed_bytes = 0;
+    kept_regions = 0;
     frames = FrameAllocator{};
     const Region* regions = memory_map_data();
     const size_t count = memory_map_count();
@@ -69,6 +76,28 @@ void pmm_reserve_range(uint64_t base, uint64_t length) {
 void pmm_release_range(uint64_t base, uint64_t length) {
     frames.release_range(base, length);
 }
+
+ReclaimStats pmm_reclaim_bootloader(const PhysRange* needed, size_t count) {
+    ReclaimStats stats{};
+    if (!ready) {
+        return stats;
+    }
+    size_t released_count = 0;
+    stats = memory_map_reclaim(needed, count, released, released_count);
+    for (size_t i = 0; i < released_count; ++i) {
+        frames.reclaim_range(released[i].base, released[i].length);
+    }
+    reclaim_ran = true;
+    reclaimed_bytes += stats.bytes;
+    kept_regions = stats.kept_regions;
+    return stats;
+}
+
+uint64_t pmm_reclaimed_bytes() { return reclaimed_bytes; }
+
+bool pmm_reclaim_ran() { return reclaim_ran; }
+
+size_t pmm_reclaim_kept_regions() { return kept_regions; }
 
 bool pmm_is_allocated(uint64_t phys) { return frames.is_allocated(phys); }
 

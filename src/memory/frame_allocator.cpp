@@ -213,6 +213,12 @@ void FrameAllocator::release_range(uint64_t base, uint64_t length) {
     }
 }
 
+void FrameAllocator::reclaim_range(uint64_t base, uint64_t length) {
+    const uint64_t before = m_free;
+    release_range(base, length);
+    m_usable += m_free - before;
+}
+
 bool FrameAllocator::is_allocated(uint64_t phys) const {
     const uint64_t pfn = phys / FRAME_SIZE;
     return phys % FRAME_SIZE != 0 || pfn >= m_total || used(pfn);

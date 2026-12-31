@@ -55,6 +55,12 @@ struct BootInfo {
  */
 bool boot_read_info(BootInfo& out);
 
+/**
+ * @brief Forget every loader response pointer. Call before reclaiming loader
+ * memory; boot_read_info() fails afterwards instead of reading freed frames.
+ */
+void boot_drop_loader_responses();
+
 /** @brief @return The information captured by boot_read_info(). */
 const BootInfo& boot_info();
 

@@ -31,7 +31,7 @@ Every step ends with:
 - [x] **`v0.2.3`** — 4-level page-table helpers (`map_page`, `unmap_page`, `P`/`RW`/`NX`/`USER`/`UC`/`WC` flags, `invlpg`) + host tests
 - [x] **`v0.2.4`** — Build our own kernel PML4 (using `EXECUTABLE_ADDRESS_REQUEST`) & switch `CR3`: enforce W^X, enable `CR0.WP` + `EFER.NXE`, **unmap `0x0`**
 - [x] **`v0.2.5`** — Unmapped 4 KiB **guard page** beneath the kernel stack (verify overflow triggers `#DF` on `IST1`!)
-- [ ] **`v0.2.6`** — Safely reclaim Limine `BootloaderReclaimable` frames into the PMM
+- [x] **`v0.2.6`** — Safely reclaim Limine `BootloaderReclaimable` frames into the PMM
 - [ ] **`v0.2.7`** — Kernel Heap v1 (`kmalloc`, `kfree`, splitting, coalescing, aligned alloc, magic canaries, double-free panic) + host stress tests
 - [ ] **`v0.2.8`** — Wire `operator new`/`delete` (incl. aligned overloads) to Kernel Heap + `mem`, `heap`, `fault null`, `fault rodata` commands
 - [ ] **`v0.2.9`** — ACPI table parser (pure checksums + host tests: `RSDP` → `XSDT`/`RSDT` → `MADT`, `FADT`, `HPET`)

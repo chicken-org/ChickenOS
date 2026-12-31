@@ -16,8 +16,8 @@ SPDX-License-Identifier: Apache-2.0
 3. `kernel_main` brings up serial, GDT, TSS and IDT, then `limine_boot.cpp` turns the
    loader's responses into `BootInfo` (no other file sees Limine types).
 4. The memory map is sanitized, then the console and PMM follow. The kernel then
-   loads its own page tables, sets up the early allocator, PIC, PIT and
-   keyboard, runs `sti` and starts the shell.
+   loads its own page tables, sets up the early allocator, reclaims the loader's
+   memory, sets up PIC, PIT and keyboard, runs `sti` and starts the shell.
 
 The kernel requests base revision 4, although upstream lists revisions 0-5 as
 deprecated. Revision 5 and later hand over with the local APIC's LINT0 masked,
@@ -75,8 +75,7 @@ the framebuffer pointer did not change.
 
 After the switch nothing reads loader memory: responses are copied into
 `BootInfo` and the memory map first, and the stack, GDT, IDT and TSS are the
-kernel's own. The loader's page tables stay in *bootloader reclaimable* memory
-until v0.2.6 frees it.
+kernel's own. The loader's page tables, stack and responses are then freed.
 
 ## Memory map
 
@@ -107,6 +106,29 @@ is host-tested. `pmm.cpp` places the bitmap and reaches it through the HHDM.
 
 The bitmap records used or free, not who owns a frame: freeing someone else's
 frame, or a reserved one above 1 MiB, is not detected. There is no locking yet.
+
+## Reclaiming loader memory
+
+Once our tables are loaded and every response has been copied, `kernel_main`
+nulls the response pointers and hands *bootloader reclaimable* memory to the PMM.
+
+| What the loader left there | Why it is safe to free |
+| :--- | :--- |
+| Stack | `entry.asm` moves to the kernel stack before calling anything |
+| Page tables | `CR3` holds our own, built from usable frames |
+| GDT | Replaced; every segment register was reloaded |
+| Responses, memory map, strings | Copied into `BootInfo` and the memory map |
+| Framebuffer description | Copied; the pixels are in a framebuffer region |
+
+`bootloader_reclaim.cpp` still reads `CR3`, the GDT and IDT bases, `RSP`, the
+kernel stack and the RSDP. A region holding any of them is kept and logged; if one
+cannot be located, nothing is freed. `reclaim.cpp` makes the choice and is pure
+and host-tested.
+
+Reclaimed pages are retyped **Usable** in the memory map, so `info`, `memmap` and
+the PMM agree. Memory below 1 MiB stays *bootloader reclaimable* and is never
+allocated. Running it again frees nothing. The banner is printed earlier, so it
+adds the reclaimable amount in advance.
 
 ## Page tables
 
@@ -158,13 +180,15 @@ overflow* (`is_stack_overflow()`, host-tested). The build rejects C and C++
 frames over 2048 bytes (`-Wframe-larger-than`, fatal with `WERROR=1`), so one
 frame cannot step over the guard.
 
-## Known limits in v0.2.5
+## Known limits in v0.2.6
 
 - The IST stacks have no guard pages. IST1 sits directly above the kernel stack,
   so overflowing it corrupts that stack silently.
 - The kernel stack is unguarded until our own page tables are loaded.
 - The guard's frame stays writable through the HHDM.
 - `delete` does not reclaim memory.
+- Only the structures listed under reclaiming are checked. A new user of loader
+  memory, such as a parked CPU or a boot module, must be added there.
 - If the loader reported more than 256 regions, the extra ones are ignored before
   sanitizing, so an overlap with one of them would go unnoticed.
 - One CPU core; legacy PIC, PIT and PS/2 only.
@@ -174,9 +198,8 @@ frame cannot step over the guard.
 
 ## Rest of v0.2
 
-1. Reclaiming loader memory (v0.2.6).
-2. Kernel heap (v0.2.7), then `operator new` on top of it (v0.2.8).
-3. Map the local APIC, then move to Limine base revision 6.
+1. Kernel heap (v0.2.7), then `operator new` on top of it (v0.2.8).
+2. Map the local APIC, then move to Limine base revision 6.
 
 Later: multitasking, ring 3 and IPC (v0.3); PCI, AHCI and FAT32 (v0.4);
 networking (v0.5); graphics, mouse and desktop (v0.6); audio and daily apps

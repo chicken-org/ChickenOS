@@ -57,6 +57,8 @@ void test_frame_allocator();
 void test_page_table();
 /** @brief Kernel address space plan and its tables. */
 void test_kernel_map();
+/** @brief Reclaiming bootloader memory. */
+void test_reclaim();
 /** @brief Page fault error code text. */
 void test_page_fault();
 

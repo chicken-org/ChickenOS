@@ -85,6 +85,19 @@ void check_memory(Report& report) {
                    LogLevel::Warn);
 }
 
+void check_reclaim(Report& report) {
+    const size_t kept = memory::pmm_reclaim_kept_regions();
+    // Nothing above 1 MiB may still be waiting, unless it had to be kept.
+    const bool done =
+        memory::pmm_reclaim_ran() &&
+        (kept > 0 || memory::reclaimable_bytes(memory::memory_map_data(),
+                                               memory::memory_map_count()) == 0);
+    report.begin(!done ? LogLevel::Fail : kept > 0 ? LogLevel::Warn : LogLevel::Ok);
+    g_console.write("Bootloader memory reclaimed (");
+    g_console.write_uint(memory::pmm_reclaimed_bytes() >> 10);
+    g_console.write(" KiB)\n");
+}
+
 // Takes one frame, uses it and gives it back.
 bool frame_round_trip() {
     const uint64_t before = memory::pmm_stats().free_frames;
@@ -242,6 +255,7 @@ void command_selftest(const char*) {
     check_cpu(report);
     check_task_state(report);
     check_memory(report);
+    check_reclaim(report);
     check_address_space(report);
     check_frames(report);
     check_display(report);

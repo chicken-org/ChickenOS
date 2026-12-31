@@ -12,6 +12,7 @@
 #define CHICKEN_MEMORY_PMM_H
 
 #include <chicken/memory/frame_allocator.h>
+#include <chicken/memory/reclaim.h>
 
 namespace chicken::memory {
 
@@ -38,6 +39,19 @@ bool pmm_free_contiguous(uint64_t phys, size_t count);
 void pmm_reserve_range(uint64_t base, uint64_t length);
 /** @brief See FrameAllocator::release_range. */
 void pmm_release_range(uint64_t base, uint64_t length);
+/**
+ * @brief Turn bootloader reclaimable memory into usable, free frames, in both
+ * the memory map and the bitmap. Calling it again frees nothing more.
+ * @param needed Ranges still in use; their regions are kept. @param count Entries.
+ * @return What this call did; zero before pmm_init().
+ */
+ReclaimStats pmm_reclaim_bootloader(const PhysRange* needed, size_t count);
+/** @brief @return Bytes reclaimed since pmm_init(). */
+uint64_t pmm_reclaimed_bytes();
+/** @brief @return true once pmm_reclaim_bootloader() has run. */
+bool pmm_reclaim_ran();
+/** @brief @return Regions the last reclaim had to keep. */
+size_t pmm_reclaim_kept_regions();
 /** @brief See FrameAllocator::is_allocated. */
 bool pmm_is_allocated(uint64_t phys);
 /** @brief @return Current counters; all zero before pmm_init(). */

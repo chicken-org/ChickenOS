@@ -82,6 +82,12 @@ public:
     /** @brief Free every frame wholly inside the range, except protected ones. Idempotent. */
     void release_range(uint64_t base, uint64_t length);
 
+    /**
+     * @brief release_range() for memory that has just become Usable, so it is
+     * counted as such. Only for ranges never handed out.
+     */
+    void reclaim_range(uint64_t base, uint64_t length);
+
     /** @brief @return true if phys is taken, unaligned or untracked. */
     bool is_allocated(uint64_t phys) const;
     /** @brief @return Current counters. */
