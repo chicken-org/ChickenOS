@@ -49,6 +49,9 @@ back to the Limine boot time plus PIT uptime.
 
 ## Reading a panic
 
+A double fault with `Cause: kernel stack overflow` means the stack ran into its
+guard page, usually through deep recursion. The trace may show only `RIP`.
+
 For a page fault, `Cause:` says what was attempted and `CR2` says where. Address 0,
 writes to code or constants, and execution from data all fault.
 

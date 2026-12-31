@@ -40,6 +40,7 @@ struct KernelImage {
     uint64_t text_start, text_end;
     uint64_t rodata_start, rodata_end; /**< Includes init_array. */
     uint64_t data_start, data_end;     /**< Data and bss. */
+    uint64_t stack_guard;              /**< A page inside data, left unmapped. */
 };
 
 /** @brief One run of pages with the same flags. */
@@ -68,7 +69,7 @@ struct PlanInput {
  *
  * Direct-map pages are never executable. Those that alias text or rodata are
  * read-only, and the framebuffer is write-combining whether or not the memory
- * map lists it.
+ * map lists it. The image's view of the stack guard page is left unmapped.
  *
  * @param out   Receives the mappings; capacity entries.
  * @param count Receives how many were written; 0 unless Ok.

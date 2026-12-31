@@ -1,6 +1,6 @@
 /**
  * @file    tests/test_tss.cpp
- * @brief   Tests for the TSS layout, its GDT descriptor and stack lookup.
+ * @brief   Tests for the TSS layout, GDT descriptor, stack lookup and overflow.
  * @usage   Part of `make test`.
  *
  * Copyright (c) 2026 ChickenOS Project.
@@ -72,6 +72,17 @@ void test_stack_lookup() {
     CHECK(kernel::find_stack(stacks, 0, 0x1800) == nullptr);
 }
 
+void test_stack_overflow() {
+    constexpr uint64_t GUARD = 0x7000;
+    CHECK(kernel::is_stack_overflow(8, GUARD, GUARD));
+    CHECK(kernel::is_stack_overflow(8, GUARD + 0xFFF, GUARD));
+    CHECK(!kernel::is_stack_overflow(8, GUARD - 1, GUARD));
+    CHECK(!kernel::is_stack_overflow(8, GUARD + 0x1000, GUARD));
+    CHECK(!kernel::is_stack_overflow(8, 0, GUARD));
+    CHECK(!kernel::is_stack_overflow(14, GUARD, GUARD)); // a plain page fault
+    CHECK(!kernel::is_stack_overflow(2, GUARD, GUARD));  // NMI, stale CR2
+}
+
 } // namespace
 
 /* --- Public API --- */
@@ -80,4 +91,5 @@ void test_tss() {
     test_layout();
     test_descriptor();
     test_stack_lookup();
+    test_stack_overflow();
 }

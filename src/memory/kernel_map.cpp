@@ -75,6 +75,10 @@ bool image_is_sane(const KernelImage& k) {
         }
         previous = bound;
     }
+    if (!aligned(k.stack_guard) || k.stack_guard < k.data_start ||
+        k.stack_guard >= k.data_end) {
+        return false;
+    }
     return k.virt_base >= HIGHER_HALF && k.phys_base != 0 && aligned(k.phys_base) &&
            k.phys_base < PHYS_LIMIT &&
            k.data_end - k.virt_base <= PHYS_LIMIT - k.phys_base;
@@ -167,7 +171,10 @@ PlanResult plan_kernel_map(const PlanInput& input, Mapping* out, size_t capacity
     section(k.requests_start, k.requests_end, MAP_DATA);
     section(k.text_start, k.text_end, MAP_TEXT);
     section(k.rodata_start, k.rodata_end, MAP_RODATA);
-    section(k.data_start, k.data_end, MAP_DATA);
+    // Around the guard. The direct map still covers its frame, but the stack
+    // runs at the image address, so an overflow faults.
+    section(k.data_start, k.stack_guard, MAP_DATA);
+    section(k.stack_guard + PAGE_SIZE, k.data_end, MAP_DATA);
 
     for (size_t i = 0; i < override_count; ++i) {
         add_direct(plan, hhdm, overrides[i].start, overrides[i].end,

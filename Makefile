@@ -37,7 +37,8 @@ COMMON := -ffreestanding -fno-stack-protector -nostdlib -mno-red-zone \
           -mno-sse -mno-sse2 -mno-mmx -mno-80387 -mcmodel=kernel \
           -fno-pie -fno-pic -fcf-protection=none -fno-omit-frame-pointer \
           -fno-optimize-sibling-calls -fno-asynchronous-unwind-tables \
-          -fno-tree-loop-distribute-patterns -Wall -Wextra -Wshadow -Wundef -O2 -g -MMD -MP \
+          -fno-tree-loop-distribute-patterns -Wall -Wextra -Wshadow -Wundef \
+          -Wframe-larger-than=2048 -O2 -g -MMD -MP \
           -Iinclude -isystem third_party/limine
 # make WERROR=1 fails the build on any warning. Run make clean when changing it.
 ifeq ($(WERROR),1)

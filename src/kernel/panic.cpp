@@ -17,7 +17,7 @@
 #include <chicken/kernel/stack_region.h>
 #include <chicken/lib/format.h>
 
-extern "C" char kernel_stack_bottom[], kernel_stack_top[];
+extern "C" char kernel_stack_guard[], kernel_stack_bottom[], kernel_stack_top[];
 extern "C" char __text_start[], __text_end[];
 
 namespace chicken::kernel {
@@ -160,6 +160,11 @@ void panic_exception(const arch::InterruptFrame& frame) {
     emit(vector);
     emit(": ");
     emit(frame.vector < 32 ? EXCEPTION_NAMES[frame.vector] : "Unknown");
+    const uint64_t cr2 = cpu_read_cr2();
+    if (is_stack_overflow(frame.vector, cr2,
+                          reinterpret_cast<uint64_t>(kernel_stack_guard))) {
+        emit("\n  Cause: kernel stack overflow");
+    }
     emit_hex("\n  Error code: ", frame.error_code);
     if (frame.vector == PAGE_FAULT_VECTOR) {
         emit("\n  Cause: ");
@@ -168,7 +173,7 @@ void panic_exception(const arch::InterruptFrame& frame) {
     emit_hex("\n\n  RIP=", frame.rip);
     emit_hex("   RSP=", frame.rsp);
     emit_hex("\n  RFLAGS=", frame.rflags);
-    emit_hex("   CR2=", cpu_read_cr2());
+    emit_hex("   CR2=", cr2);
     emit_current_stack();
     emit("\n\n  General purpose registers:");
     emit_registers(frame);

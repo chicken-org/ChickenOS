@@ -12,7 +12,7 @@
 #include <chicken/memory/paging.h>
 
 extern "C" char __requests_start[], __requests_end[], __text_start[], __text_end[],
-    __rodata_start[], __rodata_end[], __data_start[], __kernel_end[];
+    __rodata_start[], __rodata_end[], __data_start[], __kernel_end[], kernel_stack_guard[];
 
 namespace chicken::memory {
 
@@ -38,7 +38,8 @@ PlanInput describe(const kernel::BootInfo& info) {
              address(__requests_start), address(__requests_end),
              address(__text_start), address(__text_end),
              address(__rodata_start), address(__rodata_end),
-             address(__data_start), address(__kernel_end)}};
+             address(__data_start), address(__kernel_end),
+             address(kernel_stack_guard)}};
 }
 
 const char* plan_error(PlanResult result) {

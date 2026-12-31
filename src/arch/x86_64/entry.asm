@@ -6,8 +6,10 @@
 ; ============================================================================
 
 KERNEL_STACK_SIZE equ 16384
+STACK_GUARD_SIZE  equ 4096          ; one page, left unmapped by our own tables
 
 global _start
+global kernel_stack_guard           ; the page under the stack
 global kernel_stack_bottom          ; bounds used by the backtracer
 global kernel_stack_top
 extern cxx_run_global_constructors
@@ -27,8 +29,12 @@ _start:
     hlt
     jmp .hang
 
-section .bss
-alignb 16
+; Page aligned, so the guard shares its page with nothing. The stack starts
+; right above it and is a whole number of pages.
+section .bss align=4096
+alignb 4096
+kernel_stack_guard:
+    resb STACK_GUARD_SIZE
 kernel_stack_bottom:
     resb KERNEL_STACK_SIZE
 kernel_stack_top:

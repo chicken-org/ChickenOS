@@ -63,6 +63,7 @@ panics while the loader's tables are still loaded.
 | | `.text` | RX |
 | | `.rodata`, `.init_array` | R, NX |
 | | `.data`, `.bss` | RW, NX |
+| | The page below the kernel stack | Not mapped |
 | HHDM offset + physical | Usable, loader reclaimable, kernel and modules, reserved (mapped), ACPI reclaimable and NVS | RW, NX |
 | HHDM view of text and rodata | The same frames as above | R, NX |
 | HHDM view of the framebuffer | Write-combining, PAT entry 5 | RW, NX |
@@ -145,10 +146,24 @@ Every other vector runs on the current stack. `RSP0`-`RSP2` stay zero until ther
 is a ring 3. Chicken Panic only follows `RBP` inside one of the three known
 stacks (`stack_region.cpp`).
 
-## Known limits in v0.2.4.1
+## Kernel stack guard
 
-- No guard pages: an overflow of the kernel stack silently overwrites `.bss`
-  instead of faulting, and the IST stacks are adjacent to each other.
+`entry.asm` reserves one page-aligned 4 KiB page below the 16 KiB kernel stack,
+and the plan leaves it out of the image mapping. It only guards the stack once
+our own tables are loaded; under the loader's tables it is ordinary memory.
+
+An overflow raises `#PF`, the CPU cannot push that frame on the same stack, and
+`#DF` runs on IST1. If `CR2` is in the guard, Chicken Panic says *kernel stack
+overflow* (`is_stack_overflow()`, host-tested). The build rejects C and C++
+frames over 2048 bytes (`-Wframe-larger-than`, fatal with `WERROR=1`), so one
+frame cannot step over the guard.
+
+## Known limits in v0.2.5
+
+- The IST stacks have no guard pages. IST1 sits directly above the kernel stack,
+  so overflowing it corrupts that stack silently.
+- The kernel stack is unguarded until our own page tables are loaded.
+- The guard's frame stays writable through the HHDM.
 - `delete` does not reclaim memory.
 - If the loader reported more than 256 regions, the extra ones are ignored before
   sanitizing, so an overlap with one of them would go unnoticed.
@@ -159,7 +174,7 @@ stacks (`stack_region.cpp`).
 
 ## Rest of v0.2
 
-1. Stack guard pages (v0.2.5) and reclaiming loader memory (v0.2.6).
+1. Reclaiming loader memory (v0.2.6).
 2. Kernel heap (v0.2.7), then `operator new` on top of it (v0.2.8).
 3. Map the local APIC, then move to Limine base revision 6.
 

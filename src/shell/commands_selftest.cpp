@@ -25,7 +25,7 @@
 #include <chicken/memory/pmm.h>
 #include <chicken/shell/command.h>
 
-extern "C" char __text_start[], __rodata_start[];
+extern "C" char __text_start[], __rodata_start[], kernel_stack_guard[];
 
 namespace chicken::shell {
 
@@ -193,6 +193,9 @@ void check_address_space(Report& report) {
     report.require(has(text, 0) && has(rodata, PAGE_NO_EXECUTE) &&
                        has(alias, PAGE_NO_EXECUTE),
                    "Kernel text and rodata read-only (W^X)");
+    report.require(translate(ops, pml4, reinterpret_cast<uint64_t>(kernel_stack_guard),
+                             found) == PageResult::NotMapped,
+                   "Kernel stack guard page unmapped");
     constexpr uint64_t WC = PAGE_PAT | PAGE_WRITE_THROUGH;
     report.require(translate(ops, pml4, graphics::g_framebuffer.info().address,
                              found) == PageResult::Ok &&

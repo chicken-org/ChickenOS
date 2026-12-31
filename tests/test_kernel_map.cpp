@@ -24,7 +24,7 @@ constexpr uint64_t P = PAGE_SIZE;
 
 constexpr KernelImage IMAGE{BASE,         PHYS,         BASE,         BASE + P,
                             BASE + P,     BASE + 3 * P, BASE + 3 * P, BASE + 5 * P,
-                            BASE + 5 * P, BASE + 8 * P};
+                            BASE + 5 * P, BASE + 8 * P, BASE + 6 * P};
 
 /** One region of every type, 16 pages each. The kernel is in the fifth. */
 constexpr Region REGIONS[] = {
@@ -188,6 +188,38 @@ struct Tables {
     }
 };
 
+void test_stack_guard() {
+    const Planned plan(sample());
+    CHECK(plan.at(BASE + 6 * P) == nullptr);
+    CHECK(plan.at(BASE + 7 * P - 1) == nullptr);
+    CHECK(plan.has(BASE + 6 * P - 1, PHYS + 6 * P - 1, MAP_DATA)); // below
+    CHECK(plan.has(BASE + 7 * P, PHYS + 7 * P, MAP_DATA));         // above
+    CHECK(plan.has(HHDM + PHYS + 6 * P, PHYS + 6 * P, MAP_DATA));
+
+    Tables tables;
+    uint64_t pml4 = 0;
+    Translation t{};
+    CHECK(build_tables(tables.ops, plan.maps, plan.count, pml4) == PageResult::Ok);
+    CHECK(translate(tables.ops, pml4, BASE + 6 * P, t) == PageResult::NotMapped);
+    const uint64_t neighbours[] = {BASE + 5 * P, BASE + 7 * P};
+    for (const uint64_t page : neighbours) {
+        CHECK(translate(tables.ops, pml4, page, t) == PageResult::Ok);
+        CHECK((t.flags & PAGE_WRITABLE) != 0 && (t.flags & PAGE_NO_EXECUTE) != 0);
+    }
+
+    // A guard at either end of data leaves one run; outside data is refused.
+    PlanInput input = sample();
+    input.image.stack_guard = BASE + 5 * P;
+    CHECK(Planned(input).result == PlanResult::Ok);
+    input.image.stack_guard = BASE + 7 * P;
+    CHECK(Planned(input).result == PlanResult::Ok);
+    const uint64_t bad[] = {0, BASE + 4 * P, BASE + 8 * P, BASE + 6 * P + 8};
+    for (const uint64_t guard : bad) {
+        input.image.stack_guard = guard;
+        CHECK(Planned(input).result == PlanResult::BadImage);
+    }
+}
+
 void test_built_tables() {
     const Planned plan(sample());
     Tables tables;
@@ -224,4 +256,5 @@ void test_kernel_map() {
     test_invariants();
     test_rejected_input();
     test_built_tables();
+    test_stack_guard();
 }

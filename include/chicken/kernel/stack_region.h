@@ -31,6 +31,18 @@ struct StackRegion {
 const StackRegion* find_stack(const StackRegion* regions, size_t count,
                               uint64_t address);
 
+/**
+ * @brief Whether a fault is the stack running into its guard page.
+ *
+ * The CPU cannot push the page fault's frame on the exhausted stack, so an
+ * overflow arrives as a double fault with CR2 still naming the guard.
+ *
+ * @param vector     Exception number.
+ * @param cr2        Last page fault address.
+ * @param guard_page Lowest address of the 4 KiB guard.
+ */
+bool is_stack_overflow(uint64_t vector, uint64_t cr2, uint64_t guard_page);
+
 } // namespace chicken::kernel
 
 #endif /* CHICKEN_KERNEL_STACK_REGION_H */
