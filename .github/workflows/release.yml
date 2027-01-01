@@ -35,12 +35,10 @@ jobs:
       - name: Build ISO
         run: make iso CC=gcc CXX=g++ LD=ld WERROR=1
 
-      - name: Name the ISO and write its checksum
+      - name: Name the ISO
         run: |
           mkdir dist
-          cp build/chickenos.iso "dist/ChickenOS-$GITHUB_REF_NAME.iso"
-          cd dist
-          sha256sum *.iso > SHA256SUMS
+          cp build/chickenos.iso dist/ChickenOS.iso
 
       - name: Publish the release
         env:
