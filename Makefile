@@ -134,6 +134,9 @@ $(ISO): $(KERNEL) boot/limine.conf third_party/spleen/LICENSE $(LIMINE_DIR)/limi
 	@mkdir -p $(ISODIR)/boot/limine $(ISODIR)/EFI/BOOT
 	cp $(KERNEL) $(ISODIR)/boot/chickenos.elf
 	cp third_party/spleen/LICENSE $(ISODIR)/boot/SPLEEN-LICENSE
+	cp LICENSE NOTICE $(ISODIR)/boot/
+	cp $(LIMINE_DIR)/LICENSE $(ISODIR)/boot/LIMINE-LICENSE
+	cp $(LIMINE_DIR)/3RDPARTY.md $(ISODIR)/boot/LIMINE-3RDPARTY.md
 	cp boot/limine.conf $(LIMINE_DIR)/limine-bios.sys \
 	   $(LIMINE_DIR)/limine-bios-cd.bin $(LIMINE_DIR)/limine-uefi-cd.bin \
 	   $(ISODIR)/boot/limine/
