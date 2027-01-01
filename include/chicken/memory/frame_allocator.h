@@ -3,7 +3,7 @@
  * @brief   Bitmap allocator for 4 KiB physical frames.
  * @usage   Pure logic over a caller-supplied bitmap; pmm.cpp wraps it.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_FRAME_ALLOCATOR_H

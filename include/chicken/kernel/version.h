@@ -3,7 +3,7 @@
  * @brief   Version and architecture strings.
  * @usage   Used by the banner, status bar and info command.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_VERSION_H

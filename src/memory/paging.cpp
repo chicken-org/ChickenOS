@@ -3,7 +3,7 @@
  * @brief   Connects the page-table helpers to kernel memory.
  * @usage   Table frames come from the PMM and are reached through the HHDM.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/hhdm.h>

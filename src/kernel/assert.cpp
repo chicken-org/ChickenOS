@@ -3,7 +3,7 @@
  * @brief   Formats a failed assertion for Chicken Panic.
  * @usage   Reached only through CHICKEN_ASSERT.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/kernel/assert.h>

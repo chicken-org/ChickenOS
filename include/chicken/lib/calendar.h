@@ -3,7 +3,7 @@
  * @brief   Unix time to UTC calendar date.
  * @usage   Used to show the boot date in info.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_LIB_CALENDAR_H

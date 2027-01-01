@@ -3,7 +3,7 @@
  * @brief   Selects the bootloader memory that is safe to give away.
  * @usage   No hardware or globals; also exercised by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/frame_allocator.h>

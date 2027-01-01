@@ -3,7 +3,7 @@
  * @brief   Gives the heap real memory and panics on misuse.
  * @usage   The logic is in heap_core.cpp and heap_window.cpp.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/kernel/panic.h>

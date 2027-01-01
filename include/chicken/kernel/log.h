@@ -3,7 +3,7 @@
  * @brief   Boot diagnostics to screen and COM1.
  * @usage   Used during initialisation.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_LOG_H

@@ -3,7 +3,7 @@
  * @brief   First-fit heap allocator over a window that grows page by page.
  * @usage   Pure logic; heap.cpp gives it real pages and turns errors into panics.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Blocks sit back to back, each a multiple of 16 bytes:

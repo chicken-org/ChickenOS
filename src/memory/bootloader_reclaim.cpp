@@ -3,7 +3,7 @@
  * @brief   Finds what the CPU and kernel still use before loader memory is freed.
  * @usage   Privileged reads; the decision itself is in reclaim.cpp.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/bootloader_reclaim.h>

@@ -1,7 +1,7 @@
 ; ============================================================================
 ; File      : src/arch/x86_64/descriptor_load.asm
 ; Usage     : Loads the GDT, IDT and task register for gdt, idt and tss.cpp.
-; Copyright : Copyright (c) 2026 ChickenOS Project.
+; Copyright : Copyright (c) 2026 Muhammad Nouraei.
 ; SPDX-License-Identifier: Apache-2.0
 ; ============================================================================
 

@@ -1,7 +1,7 @@
 ; ============================================================================
 ; File      : src/arch/x86_64/ist_stacks.asm
 ; Usage     : Reserves the emergency stacks the TSS points at (IST1, IST2).
-; Copyright : Copyright (c) 2026 ChickenOS Project.
+; Copyright : Copyright (c) 2026 Muhammad Nouraei.
 ; SPDX-License-Identifier: Apache-2.0
 ; ============================================================================
 

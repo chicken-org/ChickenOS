@@ -3,7 +3,7 @@
  * @brief   Set 1 state machine: modifiers, E0 keys and Pause.
  * @usage   Contains no port I/O.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/keymap.h>

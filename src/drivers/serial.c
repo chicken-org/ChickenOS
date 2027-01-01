@@ -3,7 +3,7 @@
  * @brief   16550 UART driver for COM1.
  * @usage   Polled output only; safe to call with interrupts disabled.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/port_io.h>

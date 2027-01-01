@@ -3,7 +3,7 @@
  * @brief   Turns on NX and write protection and loads a new PML4.
  * @usage   Called once, by kernel_address_space_init().
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_ARCH_X86_64_PAGING_SWITCH_H

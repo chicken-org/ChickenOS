@@ -3,7 +3,7 @@
  * @brief   Fixed-width, size and boolean types.
  * @usage   Common include for C and C++ modules; uses compiler headers only.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_LIB_TYPES_H

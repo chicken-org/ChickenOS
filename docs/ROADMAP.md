@@ -1,7 +1,7 @@
 <!--
 File      : docs/ROADMAP.md
 Usage     : Step-by-step tiny-milestone checklist from v0.1.1.3 to ChickenOS v1.0.0.
-Copyright : Copyright (c) 2026 ChickenOS Project.
+Copyright : Copyright (c) 2026 Muhammad Nouraei.
 SPDX-License-Identifier: Apache-2.0
 -->
 

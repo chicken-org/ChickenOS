@@ -3,7 +3,7 @@
  * @brief   ChickenOS colour palette (0x00RRGGBB).
  * @usage   Shared by console, status bar, panic screen and shell.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_GRAPHICS_THEME_H

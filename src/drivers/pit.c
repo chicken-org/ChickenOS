@@ -3,7 +3,7 @@
  * @brief   PIT channel 0 as a periodic tick source.
  * @usage   Ticked from the interrupt dispatcher.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/pic.h>

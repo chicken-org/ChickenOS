@@ -3,7 +3,7 @@
  * @brief   Turns a raw memory map into a sorted, non-overlapping one.
  * @usage   Pure logic; memory_map_sanitize() applies it to the kernel table.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_SANITIZER_H

@@ -3,7 +3,7 @@
  * @brief   US QWERTY scancode set 1 translation.
  * @usage   Used by the PS/2 keyboard driver.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_KEYMAP_H

@@ -3,7 +3,7 @@
  * @brief   Bounds-checked integer to text conversion.
  * @usage   Used by the console, logger and panic screen.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_LIB_FORMAT_H

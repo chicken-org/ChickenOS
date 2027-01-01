@@ -3,7 +3,7 @@
  * @brief   Boot logger: screen, COM1 and the dmesg buffer.
  * @usage   Screen output is skipped until the console is initialised.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/serial.h>

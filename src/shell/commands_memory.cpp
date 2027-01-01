@@ -3,7 +3,7 @@
  * @brief   pmm: physical frame and early pool usage.
  * @usage   Registered in command_table.cpp.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/graphics/console.h>

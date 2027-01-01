@@ -3,7 +3,7 @@
  * @brief   The kernel heap: kmalloc and kfree.
  * @usage   heap_init() once, after the PMM and our page tables.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  *
  * NOT LOCKED: never call these from an interrupt or exception handler. Locking

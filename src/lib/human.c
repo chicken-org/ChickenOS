@@ -3,7 +3,7 @@
  * @brief   Uptime, byte-size and date formatting with integer maths.
  * @usage   Pure logic, covered by host tests.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/lib/calendar.h>

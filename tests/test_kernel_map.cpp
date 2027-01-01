@@ -3,7 +3,7 @@
  * @brief   Tests for the kernel address space plan and its tables.
  * @usage   Part of `make test`.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/kernel_map.h>

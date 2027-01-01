@@ -3,7 +3,7 @@
  * @brief   Chicken Panic fatal error handler.
  * @usage   Called for CPU exceptions and unrecoverable kernel errors.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_PANIC_H

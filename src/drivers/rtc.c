@@ -3,7 +3,7 @@
  * @brief   Tear-free reads of the CMOS clock.
  * @usage   Polled; no interrupt handler touches these ports.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/drivers/port_io.h>

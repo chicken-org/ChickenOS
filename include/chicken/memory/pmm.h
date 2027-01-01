@@ -3,7 +3,7 @@
  * @brief   The kernel's physical memory manager.
  * @usage   kernel_main calls pmm_init() right after the map is sanitized.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Single core and not for interrupt handlers until spinlocks arrive in v0.3.0.

@@ -3,7 +3,7 @@
  * @brief   32-bit linear framebuffer and drawing primitives.
  * @usage   Base layer for the console today and the GUI later.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_GRAPHICS_FRAMEBUFFER_H

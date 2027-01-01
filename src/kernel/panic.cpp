@@ -3,7 +3,7 @@
  * @brief   Full-screen crash report on screen and COM1.
  * @usage   Never returns.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/cpu.h>

@@ -3,7 +3,7 @@
  * @brief   Register snapshot built by the ISR/IRQ stubs.
  * @usage   Shared by the interrupt dispatcher and Chicken Panic.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_ARCH_INTERRUPT_FRAME_H

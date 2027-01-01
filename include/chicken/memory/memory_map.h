@@ -3,7 +3,7 @@
  * @brief   Kernel copy of the physical memory map.
  * @usage   Filled by the boot adapter; read by the allocator and shell.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_MEMORY_MAP_H

@@ -1,7 +1,7 @@
 ; ============================================================================
 ; File      : src/arch/x86_64/isr_stubs.asm
 ; Usage     : Entry stubs for exceptions 0-31 and IRQ 0-15 (vectors 32-47).
-; Copyright : Copyright (c) 2026 ChickenOS Project.
+; Copyright : Copyright (c) 2026 Muhammad Nouraei.
 ; SPDX-License-Identifier: Apache-2.0
 ; ============================================================================
 

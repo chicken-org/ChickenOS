@@ -3,7 +3,7 @@
  * @brief   8253/8254 system timer.
  * @usage   Provides ticks for uptime and the cluck command.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_PIT_H

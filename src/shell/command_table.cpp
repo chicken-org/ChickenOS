@@ -3,7 +3,7 @@
  * @brief   Table mapping command names to handlers.
  * @usage   Read by the dispatcher and the help command.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/shell/command.h>

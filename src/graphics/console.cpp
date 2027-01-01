@@ -3,7 +3,7 @@
  * @brief   Draws the scrollback model, incrementally where possible.
  * @usage   Used by the logger, shell and panic screen.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/graphics/console.h>

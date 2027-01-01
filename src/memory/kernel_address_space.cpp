@@ -3,7 +3,7 @@
  * @brief   Feeds the plan with the real machine and switches to the result.
  * @usage   Table frames come from the PMM, through the loader's direct map.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/arch/x86_64/paging_switch.h>

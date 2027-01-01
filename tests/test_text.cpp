@@ -3,7 +3,7 @@
  * @brief   Tests for bounded strings, formatting, dates, word jumps and the font.
  * @usage   Part of `make test`.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/graphics/font.h>

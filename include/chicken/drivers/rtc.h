@@ -3,7 +3,7 @@
  * @brief   CMOS real-time clock.
  * @usage   Read by date and selftest.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_RTC_H

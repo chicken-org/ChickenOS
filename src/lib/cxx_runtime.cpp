@@ -3,7 +3,7 @@
  * @brief   Minimal C++ ABI support: constructors, new/delete, pure virtual.
  * @usage   Required by freestanding C++; constructors run before kernel_main.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/kernel/panic.h>

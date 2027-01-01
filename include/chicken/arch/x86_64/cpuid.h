@@ -3,7 +3,7 @@
  * @brief   CPU identification through CPUID.
  * @usage   Filled once at boot; shown by the banner and info.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_ARCH_X86_64_CPUID_H

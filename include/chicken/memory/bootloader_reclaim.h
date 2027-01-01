@@ -3,7 +3,7 @@
  * @brief   Frees the loader's memory once nothing lives in it any more.
  * @usage   kernel_main calls it once, after our page tables are loaded.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_BOOTLOADER_RECLAIM_H

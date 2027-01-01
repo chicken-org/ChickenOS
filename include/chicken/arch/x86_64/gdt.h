@@ -3,7 +3,7 @@
  * @brief   Kernel Global Descriptor Table.
  * @usage   kernel_main calls gdt_init() before the IDT is installed.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_ARCH_GDT_H

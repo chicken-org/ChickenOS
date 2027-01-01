@@ -3,7 +3,7 @@
  * @brief   The kernel's Task State Segment and emergency stacks.
  * @usage   kernel_main calls tss_init() after gdt_init(), before idt_init().
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_ARCH_TSS_H

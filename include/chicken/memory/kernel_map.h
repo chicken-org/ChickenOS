@@ -3,7 +3,7 @@
  * @brief   Decides what the kernel address space contains.
  * @usage   Pure logic; kernel_address_space.cpp builds and loads the result.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  *
  * Anything not in the plan stays unmapped, including address 0.

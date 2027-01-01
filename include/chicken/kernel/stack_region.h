@@ -3,7 +3,7 @@
  * @brief   Named kernel stacks and address lookup.
  * @usage   Chicken Panic uses it to decide which stack it may read.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_STACK_REGION_H

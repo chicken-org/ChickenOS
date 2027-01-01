@@ -3,7 +3,7 @@
  * @brief   Turns a page fault error code into words.
  * @usage   Used by Chicken Panic; host-tested.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_KERNEL_PAGE_FAULT_H

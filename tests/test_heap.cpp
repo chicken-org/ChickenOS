@@ -3,7 +3,7 @@
  * @brief   Tests for the kernel heap and the window that backs it.
  * @usage   Part of `make test`. Unmapped heap pages are poisoned for ASan.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/memory/heap_window.h>

@@ -3,7 +3,7 @@
  * @brief   Limine protocol requests and translation into BootInfo.
  * @usage   The only kernel module that knows about Limine types.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/kernel/boot_info.h>

@@ -3,7 +3,7 @@
  * @brief   Replaces the loader's page tables with the kernel's own.
  * @usage   kernel_main calls this once, after pmm_init().
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_MEMORY_KERNEL_ADDRESS_SPACE_H

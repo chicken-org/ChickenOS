@@ -3,7 +3,7 @@
  * @brief   Overflow-safe checks on a boot-provided video mode.
  * @usage   Used by the boot adapter, Framebuffer::init and host tests.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/graphics/framebuffer.h>

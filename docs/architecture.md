@@ -1,7 +1,7 @@
 <!--
 File      : docs/architecture.md
 Usage     : Describes the boot flow, memory layout and extension points.
-Copyright : Copyright (c) 2026 ChickenOS Project.
+Copyright : Copyright (c) 2026 Muhammad Nouraei.
 SPDX-License-Identifier: Apache-2.0
 -->
 

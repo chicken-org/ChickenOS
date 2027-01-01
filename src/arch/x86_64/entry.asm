@@ -1,7 +1,7 @@
 ; ============================================================================
 ; File      : src/arch/x86_64/entry.asm
 ; Usage     : 64-bit Limine entry: switches to the kernel stack and starts C++.
-; Copyright : Copyright (c) 2026 ChickenOS Project.
+; Copyright : Copyright (c) 2026 Muhammad Nouraei.
 ; SPDX-License-Identifier: Apache-2.0
 ; ============================================================================
 

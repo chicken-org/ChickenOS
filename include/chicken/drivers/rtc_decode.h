@@ -3,7 +3,7 @@
  * @brief   Raw CMOS clock registers to a checked time.
  * @usage   Hardware independent; used by rtc.c and host tests.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #ifndef CHICKEN_DRIVERS_RTC_DECODE_H

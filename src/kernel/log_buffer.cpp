@@ -3,7 +3,7 @@
  * @brief   Ring buffer behind dmesg.
  * @usage   Single CPU; appended only from normal kernel context.
  *
- * Copyright (c) 2026 ChickenOS Project.
+ * Copyright (c) 2026 Muhammad Nouraei.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <chicken/kernel/log_buffer.h>
