@@ -172,9 +172,31 @@ bytes below. Free neighbours are always merged, and freed memory is filled with
 | Write past the requested size | `kfree: buffer overrun` |
 | Zero size, bad alignment, no memory | `nullptr` |
 
+A header is damaged if its check does not match, or if its size is not a whole
+block that ends at the mapped end or leaves room for another block there. A used
+block whose size is wrong but plausible fails its canary first and is reported as
+an overrun. A header that has been merged away is stale data: damaging it only
+turns "double free" into "not a heap allocation".
+
 Not detected: a second free after the address has been handed out again, and
 writes to freed memory. A pointer to a free block's payload reports a double
 free even if that block was never handed out.
+
+### Testing it
+
+`make test` has the fixed cases. `make fuzz` builds the core, the window and the
+page tables with ASan and UBSan and runs:
+
+- every bit of every header field flipped, and forged headers with a correct
+  check but impossible fields;
+- a growth failure at every page, and through page tables at every frame,
+  including growth that needs a second page table;
+- seeded random allocate, free and misuse operations, each followed by a check
+  of the whole heap against a reference model. Unmapped pages are poisoned, so
+  reading one fails the run.
+
+A failure prints its seed, operation number and the command that repeats it.
+`FUZZ_SEED`, `FUZZ_SEEDS` and `FUZZ_OPS` size a run.
 
 ## Page tables
 
@@ -226,7 +248,7 @@ overflow* (`is_stack_overflow()`, host-tested). The build rejects C and C++
 frames over 2048 bytes (`-Wframe-larger-than`, fatal with `WERROR=1`), so one
 frame cannot step over the guard.
 
-## Known limits in v0.2.7
+## Known limits in v0.2.7.1
 
 - The IST stacks have no guard pages. IST1 sits directly above the kernel stack,
   so overflowing it corrupts that stack silently.

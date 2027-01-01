@@ -22,5 +22,7 @@ jobs:
           sudo apt-get install -y build-essential nasm curl xorriso mtools
       - name: Host tests
         run: make test
+      - name: Fuzz the heap
+        run: make fuzz
       - name: Build ISO
         run: make iso CC=gcc CXX=g++ LD=ld WERROR=1

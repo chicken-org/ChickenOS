@@ -82,10 +82,22 @@ TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/sanitizer.cpp \
                  src/arch/x86_64/cpuid.cpp src/kernel/log_tags.cpp \
                  src/graphics/scrollbar.cpp \
                  src/arch/x86_64/tss_layout.cpp src/kernel/stack_region.cpp \
-                 $(sort $(wildcard tests/*.cpp))
+                 $(filter-out tests/fuzz_%,$(sort $(wildcard tests/*.cpp)))
 TEST_OBJS := $(patsubst %,$(BUILD)/tests/%.o,$(TEST_C_SRCS) $(TEST_CXX_SRCS))
 
-.PHONY: all font iso run run-uefi run-debug test clean help
+# Heap fuzzer. It uses the host's memset, so it is a program of its own.
+# Defaults give a short run; a long one: make fuzz FUZZ_SEEDS=8 FUZZ_OPS=1500000
+FUZZ_BIN   := $(BUILD)/tests/fuzz_heap
+FUZZ_SRCS  := tests/fuzz_heap.cpp tests/fuzz_heap_sweeps.cpp \
+              src/memory/heap_core.cpp src/memory/heap_window.cpp \
+              src/memory/page_table.cpp
+FUZZ_FLAGS := -std=c++20 -g -O2 -Wall -Wextra -Wshadow -Wundef -Werror -Iinclude \
+              -fno-builtin -fsanitize=address,undefined -fno-sanitize-recover=all
+FUZZ_SEED  ?= 1
+FUZZ_SEEDS ?= 4
+FUZZ_OPS   ?= 50000
+
+.PHONY: all font iso run run-uefi run-debug test fuzz clean help
 
 all: $(KERNEL)
 
@@ -158,6 +170,13 @@ $(TEST_BIN): $(TEST_OBJS)
 test: $(TEST_BIN)
 	$(TEST_BIN)
 
+$(FUZZ_BIN): $(FUZZ_SRCS) tests/fuzz_heap.h $(wildcard include/chicken/memory/*.h)
+	@mkdir -p $(dir $@)
+	$(HOSTCXX) $(FUZZ_FLAGS) $(FUZZ_SRCS) -o $@
+
+fuzz: $(FUZZ_BIN)
+	$(FUZZ_BIN) $(FUZZ_SEED) $(FUZZ_SEEDS) $(FUZZ_OPS)
+
 clean:
 	rm -rf $(BUILD)
 
@@ -168,6 +187,7 @@ help:
 	@echo "run-uefi   Boot in QEMU with UEFI (OVMF=path to override)"
 	@echo "run-debug  Boot paused, waiting for GDB on port 1234"
 	@echo "test       Run host unit tests with ASan and UBSan"
+	@echo "fuzz       Fuzz the heap (FUZZ_SEED, FUZZ_SEEDS, FUZZ_OPS)"
 	@echo "clean      Remove build/"
 	@echo "help       Show this list"
 

@@ -12,7 +12,7 @@ SPDX-License-Identifier: Apache-2.0
   \___|_||_|_\__|_\_\___|_||_\___/|___/
 ```
 
-ChickenOS v0.2.7 is an x86_64 hobby OS written in NASM, C11 and C++20 that boots with Limine.
+ChickenOS v0.2.7.1 is an x86_64 hobby OS written in NASM, C11 and C++20 that boots with Limine.
 
 ## Build and run
 
@@ -21,6 +21,7 @@ On Ubuntu or WSL2:
 ```bash
 sudo apt install -y build-essential nasm curl xorriso mtools qemu-system-x86 ovmf
 make test
+make fuzz
 make iso      CC=gcc CXX=g++ LD=ld
 make run      CC=gcc CXX=g++ LD=ld    # BIOS
 make run-uefi CC=gcc CXX=g++ LD=ld    # UEFI

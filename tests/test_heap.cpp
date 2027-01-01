@@ -307,6 +307,48 @@ void test_corruption() {
     CHECK(arena.one_free_block());
 }
 
+/* --- Forged headers: a correct check over impossible fields --- */
+
+// A copy of the core's hash; test_forged_headers() proves it still matches.
+uint64_t header_hash(uint64_t address, const uint64_t (&field)[3]) {
+    uint64_t value = 0x9E3779B97F4A7C15ull;
+    const uint64_t words[] = {address, field[0], field[1], field[2]};
+    for (const uint64_t word : words) {
+        value = (value ^ word) * 0xBF58476D1CE4E5B9ull;
+        value ^= value >> 31;
+    }
+    return value;
+}
+
+void forge(uint8_t* block, uint64_t size, uint64_t requested, uint64_t state) {
+    uint64_t* header = reinterpret_cast<uint64_t*>(block);
+    const uint64_t field[3] = {size, requested, state};
+    memcpy(header, field, sizeof(field));
+    header[3] = header_hash(reinterpret_cast<uint64_t>(block), field);
+}
+
+// A size that stops 16 or 32 bytes short of the mapped end would have the next
+// walk read a header that is partly unmapped.
+void test_partial_header() {
+    const size_t shortfalls[] = {16, 32};
+    for (const size_t short_by : shortfalls) {
+        Arena arena(32); // 16 mapped, room to ask for more
+        uint8_t* a = arena.alloc(fill(96));
+        uint8_t* block = at(96); // the free block that reaches the mapped end
+        const size_t size = arena.heap.mapped_bytes() - 96 - short_by;
+        forge(block, size, 0, reinterpret_cast<uint64_t*>(block)[2]);
+        HeapStats stats{};
+        CHECK(arena.heap.check(stats) == HeapError::CorruptHeader);
+        HeapError error = HeapError::Ok;
+        CHECK(arena.heap.allocate(1 << 16, 16, error) == nullptr);
+        CHECK(error == HeapError::CorruptHeader);
+        CHECK(arena.heap.free(at(arena.heap.mapped_bytes() - 16)) ==
+              HeapError::CorruptHeader);
+        // Nor may the block in front merge with it.
+        CHECK(arena.heap.free(a) == HeapError::CorruptHeader);
+    }
+}
+
 void test_growth() {
     Arena arena;
     uint8_t* a = arena.alloc(fill(HEAP_GROW_STEP - 4096));
@@ -530,6 +572,7 @@ void test_heap() {
     test_bad_pointers();
     test_double_free();
     test_corruption();
+    test_partial_header();
     test_growth();
     test_growth_failure();
     test_stress();

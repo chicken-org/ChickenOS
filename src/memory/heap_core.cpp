@@ -86,6 +86,12 @@ bool load(uint64_t address, uint64_t end, Header& out) {
         out.size > end - address) {
         return false;
     }
+    // What is left must be nothing or hold another block, so that no walk ever
+    // reads a header that runs past the mapped end.
+    const uint64_t rest = end - address - out.size;
+    if (rest != 0 && rest < HEAP_MIN_BLOCK) {
+        return false;
+    }
     if (out.state == STATE_USED) {
         return out.requested != 0 &&
                out.requested <= out.size - HEAP_HEADER_SIZE - HEAP_TAIL_MIN;
