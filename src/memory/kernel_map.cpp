@@ -47,22 +47,6 @@ struct Plan {
 
 bool aligned(uint64_t value) { return value % PAGE_SIZE == 0; }
 
-/** The region types base revision 4 puts in the direct map. */
-bool is_direct_mapped(RegionType type) {
-    switch (type) {
-        case RegionType::Usable:
-        case RegionType::BootloaderReclaimable:
-        case RegionType::ExecutableAndModules:
-        case RegionType::Framebuffer:
-        case RegionType::ReservedMapped:
-        case RegionType::AcpiReclaimable:
-        case RegionType::AcpiNvs: return true;
-        case RegionType::Reserved:
-        case RegionType::BadMemory: break;
-    }
-    return false;
-}
-
 bool image_is_sane(const KernelImage& k) {
     const uint64_t bounds[] = {k.requests_start, k.requests_end, k.text_start,
                                k.text_end,       k.rodata_start, k.rodata_end,
@@ -109,6 +93,21 @@ void add_region(Plan& plan, uint64_t hhdm, uint64_t start, uint64_t end,
 } // namespace
 
 /* --- Public API --- */
+
+bool is_direct_mapped(RegionType type) {
+    switch (type) {
+        case RegionType::Usable:
+        case RegionType::BootloaderReclaimable:
+        case RegionType::ExecutableAndModules:
+        case RegionType::Framebuffer:
+        case RegionType::ReservedMapped:
+        case RegionType::AcpiReclaimable:
+        case RegionType::AcpiNvs: return true;
+        case RegionType::Reserved:
+        case RegionType::BadMemory: break;
+    }
+    return false;
+}
 
 PlanResult plan_kernel_map(const PlanInput& input, Mapping* out, size_t capacity,
                            size_t& count) {

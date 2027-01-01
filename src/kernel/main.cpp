@@ -26,6 +26,7 @@
 #include <chicken/lib/string.h>
 #include <chicken/memory/bootloader_reclaim.h>
 #include <chicken/memory/early_allocator.h>
+#include <chicken/memory/heap.h>
 #include <chicken/memory/hhdm.h>
 #include <chicken/memory/kernel_address_space.h>
 #include <chicken/memory/memory_map.h>
@@ -131,6 +132,13 @@ void reclaim_loader_memory(const kernel::BootInfo& info) {
     }
 }
 
+void init_heap(const kernel::BootInfo& info) {
+    if (const char* error = memory::heap_init(info)) {
+        kernel::panic_message(error);
+    }
+    kernel::log(LogLevel::Ok, "Kernel heap ready");
+}
+
 void init_interrupts() {
     pic_init();
     kernel::log(LogLevel::Ok, "PIC remapped to vectors 32-47");
@@ -179,6 +187,7 @@ extern "C" [[noreturn]] void kernel_main() {
     kernel::log_result(kernel::global_constructors_ran(), "C++ global constructors");
     init_memory(info);
     reclaim_loader_memory(info);
+    init_heap(info);
     init_interrupts();
     kernel::log(LogLevel::Info, "Type 'help' to list commands");
 

@@ -244,7 +244,7 @@ PageResult map_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,
 }
 
 PageResult unmap_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,
-                      uint64_t& out_phys, bool prune_empty) {
+                      uint64_t& out_phys, bool prune_empty, bool keep_pdpt) {
     PageResult result = check(ops, pml4_phys, virt);
     Walk walk{};
     if (result == PageResult::Ok) {
@@ -259,7 +259,7 @@ PageResult unmap_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt
 
     if (prune_empty && ops.free_table != nullptr) {
         // Bottom up, stopping at the first table still in use. The PML4 stays.
-        for (int level = LEAF; level > 0; --level) {
+        for (int level = LEAF; level > (keep_pdpt ? 1 : 0); --level) {
             if (!table_is_empty(ops, walk.table[level])) {
                 break;
             }
@@ -268,6 +268,34 @@ PageResult unmap_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt
             ops.free_table(ops.context, walk.table[level]);
         }
     }
+    return PageResult::Ok;
+}
+
+PageResult create_top_entry(const PageTableOps& ops, uint64_t pml4_phys,
+                            uint64_t virt) {
+    if (ops.alloc_table == nullptr) {
+        return PageResult::NullCallback;
+    }
+    const PageResult checked = check(ops, pml4_phys, virt);
+    if (checked != PageResult::Ok) {
+        return checked;
+    }
+    uint64_t* table = table_at(ops, pml4_phys);
+    if (table == nullptr) {
+        return PageResult::InvalidPhys;
+    }
+    uint64_t* entry = &table[page_indices(virt).pml4];
+    if (*entry != 0) {
+        return PageResult::AlreadyMapped;
+    }
+    uint64_t child = 0;
+    if (!ops.alloc_table(ops.context, child)) {
+        return PageResult::OutOfMemory;
+    }
+    if (!valid_table(child)) {
+        return PageResult::InvalidPhys;
+    }
+    *entry = child | PAGE_PRESENT | PAGE_WRITABLE;
     return PageResult::Ok;
 }
 

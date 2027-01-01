@@ -111,9 +111,19 @@ PageResult map_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,
  * @brief Remove one 4 KiB mapping.
  * @param out_phys    Receives the frame it pointed to; the caller still owns it.
  * @param prune_empty Also free the PT, PD and PDPT if they become empty.
+ * @param keep_pdpt   With prune_empty: stop below the PML4 entry, leaving it
+ *                    and its PDPT in place for address spaces that share them.
  */
 PageResult unmap_page(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,
-                      uint64_t& out_phys, bool prune_empty = true);
+                      uint64_t& out_phys, bool prune_empty = true,
+                      bool keep_pdpt = false);
+
+/**
+ * @brief Give an unused PML4 entry an empty PDPT, supervisor and writable.
+ * @return AlreadyMapped if the entry is in use.
+ */
+PageResult create_top_entry(const PageTableOps& ops, uint64_t pml4_phys,
+                            uint64_t virt);
 
 /** @brief Replace a mapping's flags, keeping its frame, accessed and dirty bits. */
 PageResult update_flags(const PageTableOps& ops, uint64_t pml4_phys, uint64_t virt,

@@ -29,6 +29,7 @@ int main() {
     test_kernel_map();
     test_page_fault();
     test_reclaim();
+    test_heap();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

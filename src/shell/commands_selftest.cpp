@@ -19,6 +19,8 @@
 #include <chicken/kernel/boot_info.h>
 #include <chicken/kernel/ctor_probe.h>
 #include <chicken/kernel/log.h>
+#include <chicken/lib/string.h>
+#include <chicken/memory/heap.h>
 #include <chicken/memory/hhdm.h>
 #include <chicken/memory/memory_map.h>
 #include <chicken/memory/paging.h>
@@ -96,6 +98,53 @@ void check_reclaim(Report& report) {
     g_console.write("Bootloader memory reclaimed (");
     g_console.write_uint(memory::pmm_reclaimed_bytes() >> 10);
     g_console.write(" KiB)\n");
+}
+
+// Writes through real allocations, then accounts for every frame.
+void check_heap(Report& report) {
+    using namespace memory;
+    const size_t free_before = pmm_stats().free_frames;
+    const size_t held_before = heap_frames_held();
+    HeapStats before{};
+    bool good = heap_check(before);
+
+    constexpr size_t LARGE = 100 * 1024; // forces growth
+    auto* small = static_cast<uint8_t*>(kmalloc(100));
+    auto* large = static_cast<uint8_t*>(kmalloc(LARGE));
+    auto* aligned = static_cast<uint8_t*>(kmalloc_aligned(256, 4096));
+    good = good && small != nullptr && large != nullptr && aligned != nullptr &&
+           reinterpret_cast<uint64_t>(small) % HEAP_ALIGNMENT == 0 &&
+           reinterpret_cast<uint64_t>(aligned) % 4096 == 0;
+    if (good) {
+        memset(small, 0x11, 100);
+        memset(large, 0x22, LARGE);
+        memset(aligned, 0x33, 256);
+        good = small[99] == 0x11 && large[0] == 0x22 && large[LARGE - 1] == 0x22 &&
+               aligned[255] == 0x33;
+    }
+    report.require(good, "Heap allocate, write, aligned allocation");
+
+    kfree(large);
+    kfree(small);
+    kfree(aligned);
+    HeapStats after{};
+    report.require(heap_check(after) && after.used_blocks == before.used_blocks,
+                   "Heap free and consistency check");
+    report.require(free_before - pmm_stats().free_frames ==
+                       heap_frames_held() - held_before,
+                   "Heap keeps every frame it took");
+
+    Translation found{};
+    uint64_t cr3 = 0;
+    asm volatile("mov %%cr3, %0" : "=r"(cr3));
+    const uint64_t pml4 = cr3 & PAGE_ADDR_MASK;
+    const PageTableOps& ops = kernel_page_table_ops();
+    report.require(
+        translate(ops, pml4, HEAP_WINDOW_BASE - PAGE_SIZE, found) ==
+                PageResult::NotMapped &&
+            translate(ops, pml4, HEAP_WINDOW_BASE + HEAP_WINDOW_SIZE, found) ==
+                PageResult::NotMapped,
+        "Heap guard pages unmapped");
 }
 
 // Takes one frame, uses it and gives it back.
@@ -256,6 +305,7 @@ void command_selftest(const char*) {
     check_task_state(report);
     check_memory(report);
     check_reclaim(report);
+    check_heap(report);
     check_address_space(report);
     check_frames(report);
     check_display(report);

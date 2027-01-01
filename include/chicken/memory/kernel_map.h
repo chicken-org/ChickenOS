@@ -64,6 +64,9 @@ struct PlanInput {
     KernelImage image;
 };
 
+/** @brief @return true for the region types base revision 4 direct maps. */
+bool is_direct_mapped(RegionType type);
+
 /**
  * @brief List the kernel address space as disjoint mappings.
  *

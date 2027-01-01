@@ -17,7 +17,8 @@ SPDX-License-Identifier: Apache-2.0
    loader's responses into `BootInfo` (no other file sees Limine types).
 4. The memory map is sanitized, then the console and PMM follow. The kernel then
    loads its own page tables, sets up the early allocator, reclaims the loader's
-   memory, sets up PIC, PIT and keyboard, runs `sti` and starts the shell.
+   memory, sets up the heap, PIC, PIT and keyboard, runs `sti` and starts the
+   shell.
 
 The kernel requests base revision 4, although upstream lists revisions 0-5 as
 deprecated. Revision 5 and later hand over with the local APIC's LINT0 masked,
@@ -130,6 +131,51 @@ the PMM agree. Memory below 1 MiB stays *bootloader reclaimable* and is never
 allocated. Running it again frees nothing. The banner is printed earlier, so it
 adds the reclaimable amount in advance.
 
+## Kernel heap
+
+`kmalloc()`, `kmalloc_aligned()` and `kfree()` allocate from a 1 GiB window at
+`0xFFFFC00000000000` (PML4 slot 384). **Never call them from an interrupt or
+exception handler**: there is no lock until v0.3.0.
+
+| File | Part |
+| :--- | :--- |
+| `heap_core.cpp` | The allocator: pure, returns error codes |
+| `heap_window.cpp` | Maps one PMM frame per page, RW and NX: pure over callbacks |
+| `heap.cpp` | Connects both and turns errors into panics |
+
+The window is empty at boot, grows by at least 64 KiB (or the exact need) and
+never shrinks. A growth step that fails is undone, page tables included. The
+slot 384 entry and its PDPT are made at init and never freed, so later address
+spaces can share them. The pages either side of the window are never mapped.
+
+Blocks sit back to back, in multiples of 16 bytes and at least 48:
+
+```
+[ size | requested | state | check ]   32-byte header
+[ payload                          ]
+[ tail canary                      ]   the rest of the block, 8 bytes or more
+```
+
+`check` hashes the block's address with the other fields. Allocation is first
+fit. Both allocation and free walk the blocks from the start, validating each
+header before using it, so both are O(n). An aligned payload has the space in
+front split off as a free block of its own, so every pointer has its header 32
+bytes below. Free neighbours are always merged, and freed memory is filled with
+`0xDD`.
+
+| Misuse | Result |
+| :--- | :--- |
+| Pointer outside the window | `kfree: pointer outside the heap` |
+| Not the payload of a block | `kfree: not a heap allocation` |
+| Block already free | `kfree: double free` |
+| Damaged header, met by any walk | `heap: corrupted block header` |
+| Write past the requested size | `kfree: buffer overrun` |
+| Zero size, bad alignment, no memory | `nullptr` |
+
+Not detected: a second free after the address has been handed out again, and
+writes to freed memory. A pointer to a free block's payload reports a double
+free even if that block was never handed out.
+
 ## Page tables
 
 `page_table.cpp` edits 4-level tables through three callbacks (allocate, free,
@@ -180,13 +226,14 @@ overflow* (`is_stack_overflow()`, host-tested). The build rejects C and C++
 frames over 2048 bytes (`-Wframe-larger-than`, fatal with `WERROR=1`), so one
 frame cannot step over the guard.
 
-## Known limits in v0.2.6
+## Known limits in v0.2.7
 
 - The IST stacks have no guard pages. IST1 sits directly above the kernel stack,
   so overflowing it corrupts that stack silently.
 - The kernel stack is unguarded until our own page tables are loaded.
 - The guard's frame stays writable through the HHDM.
-- `delete` does not reclaim memory.
+- `delete` does not reclaim memory; `operator new` does not use the heap yet.
+- The heap is not locked, never shrinks, and each call is O(n) in its blocks.
 - Only the structures listed under reclaiming are checked. A new user of loader
   memory, such as a parked CPU or a boot module, must be added there.
 - If the loader reported more than 256 regions, the extra ones are ignored before
@@ -198,7 +245,7 @@ frame cannot step over the guard.
 
 ## Rest of v0.2
 
-1. Kernel heap (v0.2.7), then `operator new` on top of it (v0.2.8).
+1. `operator new` on top of the kernel heap (v0.2.8).
 2. Map the local APIC, then move to Limine base revision 6.
 
 Later: multitasking, ring 3 and IPC (v0.3); PCI, AHCI and FAT32 (v0.4);

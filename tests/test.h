@@ -59,6 +59,8 @@ void test_page_table();
 void test_kernel_map();
 /** @brief Reclaiming bootloader memory. */
 void test_reclaim();
+/** @brief Kernel heap and its window. */
+void test_heap();
 /** @brief Page fault error code text. */
 void test_page_fault();
 

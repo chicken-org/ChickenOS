@@ -12,7 +12,7 @@ SPDX-License-Identifier: Apache-2.0
   \___|_||_|_\__|_\_\___|_||_\___/|___/
 ```
 
-ChickenOS v0.2.6 is an x86_64 hobby OS written in NASM, C11 and C++20 that boots with Limine.
+ChickenOS v0.2.7 is an x86_64 hobby OS written in NASM, C11 and C++20 that boots with Limine.
 
 ## Build and run
 
@@ -36,8 +36,8 @@ More in [docs/usage.md](docs/usage.md) and [docs/architecture.md](docs/architect
 ## Status
 
 Working: BIOS and UEFI boot, console and shell, physical memory manager, our own page
-tables with W^X, reclaiming of loader memory.
-Next: a kernel heap in v0.2.7.
+tables with W^X, reclaiming of loader memory and a kernel heap.
+Next: `operator new` on the heap in v0.2.8.
 Later: multitasking, storage, networking and a desktop on the way to v1.0.0.
 
 ## Credits
