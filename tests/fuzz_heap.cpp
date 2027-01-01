@@ -74,7 +74,7 @@ uint64_t Bytes::below(uint64_t limit) {
 /* --- A heap over host memory --- */
 
 uint8_t* window() {
-    static uint8_t raw[2 * WINDOW];
+    static uint8_t raw[WINDOW + MEMORY];
     const uint64_t at = reinterpret_cast<uint64_t>(raw);
     return raw + ((WINDOW - at % WINDOW) % WINDOW);
 }
@@ -86,7 +86,7 @@ void expose(uint64_t offset) {
 
 void hide(uint64_t offset) { ASAN_POISON_MEMORY_REGION(window() + offset, PAGE); }
 
-void hide_all() { ASAN_POISON_MEMORY_REGION(window(), WINDOW); }
+void hide_all() { ASAN_POISON_MEMORY_REGION(window(), MEMORY); }
 
 void Arena::reset(size_t limit_bytes) {
     hide_all();
@@ -94,11 +94,17 @@ void Arena::reset(size_t limit_bytes) {
     limit = limit_bytes;
     mapped_pages = 0;
     page_limit = SIZE_MAX;
+    index.clear();
     REQUIRE(heap.init(window_base(), limit, {this, map, unmap}));
 }
 
 bool Arena::map(void* context, uint64_t virt) {
     auto& self = *static_cast<Arena*>(context);
+    if (virt >= window_base() + self.limit) { // index pages do not count
+        REQUIRE(self.index.insert(virt - window_base()).second);
+        expose(virt - window_base());
+        return true;
+    }
     if (self.mapped_pages >= self.page_limit) {
         return false;
     }
@@ -109,7 +115,12 @@ bool Arena::map(void* context, uint64_t virt) {
 }
 
 void Arena::unmap(void* context, uint64_t virt) {
-    --static_cast<Arena*>(context)->mapped_pages;
+    auto& self = *static_cast<Arena*>(context);
+    if (virt >= window_base() + self.limit) {
+        REQUIRE(self.index.erase(virt - window_base()) == 1);
+    } else {
+        --self.mapped_pages;
+    }
     hide(virt - window_base());
 }
 
@@ -212,7 +223,7 @@ struct Live {
 
 struct Counts {
     uint64_t allocations = 0, refused = 0, frees = 0, bad_pointers = 0,
-             double_frees = 0, overruns = 0, corruptions = 0;
+             double_frees = 0, overruns = 0, corruptions = 0, index_damage = 0;
 };
 
 class Run {
@@ -231,8 +242,14 @@ public:
             free_again();
         } else if (what < 238) {
             overrun();
-        } else if (what < 246) {
+        } else if (what < 244) {
             corrupt();
+        } else if (what < 246) {
+#ifdef HEAP_PARANOID
+            corrupt();
+#else
+            corrupt_index();
+#endif
         } else if (what < 248) {
             impossible();
         } else {
@@ -302,12 +319,16 @@ private:
         }
     }
 
+    /** Every mapped byte: the blocks, then the index. */
     std::vector<uint8_t> snapshot() const {
-        return std::vector<uint8_t>(window(), window() + mapped());
+        std::vector<uint8_t> out(window(), window() + mapped());
+        for (const uint64_t at : m_arena.index) {
+            out.insert(out.end(), window() + at, window() + at + PAGE);
+        }
+        return out;
     }
     bool unchanged(const std::vector<uint8_t>& before) const {
-        return before.size() == mapped() &&
-               (before.empty() || memcmp(before.data(), window(), before.size()) == 0);
+        return snapshot() == before;
     }
 
     void allocate() {
@@ -521,7 +542,14 @@ private:
             // A used block with room for them would fail its canary first.
             const uint64_t count =
                 b.state == FREE && left >= 32 + HEAP_MIN_BLOCK ? 8 : 6;
-            forge(b.offset, sizes[m_bytes.below(count)], b.requested, b.state);
+            uint64_t size = sizes[m_bytes.below(count)];
+#ifndef HEAP_PARANOID
+            // A plausible size that is merely wrong: only the index knows.
+            if (b.state == FREE && b.size > HEAP_MIN_BLOCK && m_bytes.below(4) == 0) {
+                size = b.size - 16;
+            }
+#endif
+            forge(b.offset, size, b.requested, b.state);
         }
         HeapStats stats{};
         REQUIRE(m_arena.heap.check(stats) == HeapError::CorruptHeader);
@@ -531,8 +559,21 @@ private:
             refuse(window_base() + m_layout.blocks[victim - 1].offset + 32,
                    HeapError::CorruptHeader);
         }
+#ifdef HEAP_PARANOID
         // Too big for any block here, so the walk has to reach the damage.
-        if (mapped() < m_arena.limit) {
+        const bool reached = mapped() < m_arena.limit;
+#else
+        // The block behind looks back before merging. Only a request that
+        // grows from the last block is sure to read that one.
+        if (victim + 1 < m_layout.blocks.size() &&
+            m_layout.blocks[victim + 1].state == USED) {
+            refuse(window_base() + m_layout.blocks[victim + 1].offset + 32,
+                   HeapError::CorruptHeader);
+        }
+        const bool reached =
+            mapped() < m_arena.limit && victim + 1 == m_layout.blocks.size();
+#endif
+        if (reached) {
             const std::vector<uint8_t> before = snapshot();
             HeapError error = HeapError::Ok;
             REQUIRE(m_arena.heap.allocate(mapped(), 16, error) == nullptr);
@@ -541,6 +582,53 @@ private:
         __builtin_memcpy(window() + b.offset, saved, 32);
         ++m_counts.corruptions;
     }
+
+#ifndef HEAP_PARANOID
+    /** Damage the index instead of a header, then put it back. */
+    void corrupt_index() {
+        if (m_layout.blocks.empty()) {
+            return;
+        }
+        const size_t victim = m_bytes.below(m_layout.blocks.size());
+        const Block b = m_layout.blocks[victim];
+        uint8_t* index = window() + m_arena.limit + PAGE;
+        const uint64_t kind = m_bytes.below(3);
+        const bool lose = kind == 0; // the start of a block goes missing
+        uint64_t granule = b.offset / 16;
+        if (kind == 1) { // a start appears inside a block
+            granule += 1 + m_bytes.below(b.size / 16 - 1);
+        }
+        uint32_t* leaf =
+            reinterpret_cast<uint32_t*>(index + HeapIndex::bitmap_bytes(m_arena.limit)) +
+            b.offset / PAGE;
+        const uint32_t saved = *leaf;
+        if (kind == 2) {
+            *leaf ^= uint32_t{1} << m_bytes.below(32);
+        } else {
+            index[granule / 8] ^= static_cast<uint8_t>(1 << granule % 8);
+        }
+        HeapStats stats{};
+        REQUIRE(m_arena.heap.check(stats) == HeapError::CorruptHeader);
+        if (lose) {
+            refuse(window_base() + b.offset + 32, HeapError::CorruptHeader);
+        }
+        if (kind == 1 && granule >= 2) {
+            // Just past the stray start, so the search backwards meets it.
+            const uint64_t past = granule * 16 + 32;
+            refuse(window_base() + (past < mapped() ? past : granule * 16),
+                   HeapError::CorruptHeader);
+        }
+        if (kind != 2 && b.state == USED) {
+            refuse(window_base() + b.offset + 32, HeapError::CorruptHeader);
+        }
+        if (kind == 2) {
+            *leaf = saved;
+        } else {
+            index[granule / 8] ^= static_cast<uint8_t>(1 << granule % 8);
+        }
+        ++m_counts.index_damage;
+    }
+#endif
 
     void impossible() {
         const size_t limit = m_arena.limit;
@@ -611,12 +699,17 @@ int main(int argc, char** argv) {
                static_cast<unsigned long long>(operations));
         fflush(stdout);
     }
+#ifdef HEAP_PARANOID
+    printf("heap mode: paranoid\n");
+#else
+    printf("heap mode: indexed\n");
+#endif
     const auto n = [](uint64_t v) { return static_cast<unsigned long long>(v); };
     printf("%llu operations: %llu allocated, %llu refused, %llu freed, "
            "%llu bad pointers, %llu double frees, %llu overruns, "
-           "%llu corrupted headers, 0 failures\n",
+           "%llu corrupted headers, %llu damaged indexes, 0 failures\n",
            n(seeds * operations), n(counts.allocations), n(counts.refused),
            n(counts.frees), n(counts.bad_pointers), n(counts.double_frees),
-           n(counts.overruns), n(counts.corruptions));
+           n(counts.overruns), n(counts.corruptions), n(counts.index_damage));
     return 0;
 }

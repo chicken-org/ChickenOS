@@ -21,35 +21,45 @@ namespace {
 constexpr size_t PAGE = HEAP_PAGE_SIZE;
 constexpr size_t PAGES = 2048; // 8 MiB window
 
-alignas(HEAP_PAGE_SIZE) uint8_t g_window[PAGES * PAGE];
+// The block area, then whatever the heap keeps above it.
+alignas(HEAP_PAGE_SIZE) uint8_t g_memory[Heap::footprint(PAGES * PAGE)];
+uint8_t (&g_window)[PAGES * PAGE] =
+    *reinterpret_cast<uint8_t (*)[PAGES * PAGE]>(g_memory);
 
 /* --- A heap over host memory --- */
 
 struct Arena {
     Heap heap;
-    size_t mapped_pages = 0;
+    size_t mapped_pages = 0; /**< Of blocks. */
+    size_t index_pages = 0;
+    size_t calls = SIZE_MAX; /**< map_page calls that may still succeed. */
+    uint64_t top = 0;        /**< End of the block area. */
     size_t page_limit = PAGES; /**< map_page fails once this many are mapped. */
 
     explicit Arena(size_t pages = PAGES) {
-        ASAN_POISON_MEMORY_REGION(g_window, sizeof(g_window));
+        ASAN_POISON_MEMORY_REGION(g_memory, sizeof(g_memory));
+        top = base() + pages * PAGE;
         CHECK(heap.init(base(), pages * PAGE, {this, map, unmap}));
     }
-    ~Arena() { ASAN_UNPOISON_MEMORY_REGION(g_window, sizeof(g_window)); }
+    ~Arena() { ASAN_UNPOISON_MEMORY_REGION(g_memory, sizeof(g_memory)); }
 
     static uint64_t base() { return reinterpret_cast<uint64_t>(g_window); }
     static bool map(void* context, uint64_t virt) {
         auto& self = *static_cast<Arena*>(context);
-        if (self.mapped_pages >= self.page_limit) {
+        const bool index = virt >= self.top;
+        if (self.calls == 0 || (!index && self.mapped_pages >= self.page_limit)) {
             return false;
         }
-        ++self.mapped_pages;
+        --self.calls;
+        ++(index ? self.index_pages : self.mapped_pages);
         ASAN_UNPOISON_MEMORY_REGION(reinterpret_cast<void*>(virt), PAGE);
         // Real frames arrive with old contents.
         memset(reinterpret_cast<void*>(virt), 0x5A, PAGE);
         return true;
     }
     static void unmap(void* context, uint64_t virt) {
-        --static_cast<Arena*>(context)->mapped_pages;
+        auto& self = *static_cast<Arena*>(context);
+        --(virt >= self.top ? self.index_pages : self.mapped_pages);
         ASAN_POISON_MEMORY_REGION(reinterpret_cast<void*>(virt), PAGE);
     }
 
@@ -394,6 +404,85 @@ void test_growth_failure() {
     }
 }
 
+#ifndef HEAP_PARANOID
+// Every map call of a growth fails in turn, the two kinds of index page too.
+void test_index_growth_failure() {
+    // Past 4 MiB a growth needs new pages of blocks, bitmap and leaves.
+    constexpr size_t BEFORE = (4u << 20) - 2 * PAGE;
+    constexpr size_t REQUEST = 64 * PAGE;
+    Arena probe;
+    CHECK(probe.alloc(BEFORE - 40) != nullptr);
+    const size_t pages = probe.mapped_pages, index = probe.index_pages;
+    probe.calls = SIZE_MAX;
+    CHECK(probe.alloc(REQUEST) != nullptr);
+    const size_t needed = SIZE_MAX - probe.calls;
+    CHECK(probe.index_pages == index + 2); // one more of each
+    CHECK(needed == probe.mapped_pages - pages + 2);
+
+    for (size_t calls = 0; calls < needed; ++calls) {
+        Arena arena;
+        uint8_t* a = arena.alloc(BEFORE - 40);
+        a[0] = 0x42;
+        arena.calls = calls;
+        uint8_t* p = arena.alloc(REQUEST);
+        CHECK(p == nullptr);
+        CHECK(arena.mapped_pages == pages && arena.index_pages == index);
+        CHECK(arena.heap.mapped_bytes() == pages * PAGE);
+        arena.stats(); // also compares the index with the blocks
+        arena.calls = SIZE_MAX;
+        CHECK(arena.alloc(REQUEST) != nullptr);
+        CHECK(a[0] == 0x42);
+        arena.stats();
+    }
+}
+
+// The index is checked against the blocks, and a wrong answer is refused.
+void test_index_damage() {
+    Arena arena;
+    uint8_t* a = arena.alloc(24);
+    uint8_t* b = arena.alloc(24);
+    CHECK(arena.alloc(24) != nullptr);
+    uint64_t* bits = reinterpret_cast<uint64_t*>(arena.top + PAGE);
+    HeapStats stats{};
+    const uint64_t saved = bits[0];
+
+    bits[0] |= 1ull << 1; // a start inside the first block
+    CHECK(arena.heap.check(stats) == HeapError::CorruptHeader);
+    CHECK(arena.heap.free(a) == HeapError::CorruptHeader);
+    CHECK(arena.heap.free(a + 16) == HeapError::CorruptHeader);
+    bits[0] = saved & ~(1ull << (b - g_window - 32) / 16); // b's start lost
+    CHECK(arena.heap.check(stats) == HeapError::CorruptHeader);
+    CHECK(arena.heap.free(b) == HeapError::CorruptHeader);
+    CHECK(arena.heap.free(a) == HeapError::CorruptHeader);
+    bits[0] = saved;
+    CHECK(arena.heap.check(stats) == HeapError::Ok);
+
+    // A stray start so near the mapped end that no header fits behind it.
+    const size_t last = (arena.heap.mapped_bytes() - 16) / 16;
+    bits[last / 64] ^= 1ull << last % 64;
+    CHECK(arena.heap.free(at(arena.heap.mapped_bytes() - 16)) ==
+          HeapError::CorruptHeader);
+    bits[last / 64] ^= 1ull << last % 64;
+
+    uint32_t* leaf = reinterpret_cast<uint32_t*>(
+        arena.top + PAGE + HeapIndex::bitmap_bytes(PAGES * PAGE));
+    const uint32_t size = leaf[0];
+    HeapError error = HeapError::Ok;
+    const uint32_t wrongs[] = {size + 16, size - 16};
+    for (const uint32_t wrong : wrongs) {
+        leaf[0] = wrong;
+        CHECK(arena.heap.check(stats) == HeapError::CorruptHeader);
+    }
+    leaf[0] = size + 16; // promises more than the page has
+    // No aligned fit in the page, so its stated largest size is compared.
+    CHECK(arena.heap.allocate(size - 40, 4096, error) == nullptr);
+    CHECK(error == HeapError::CorruptHeader);
+    leaf[0] = size;
+    CHECK(arena.heap.free(a) == HeapError::Ok);
+    CHECK(arena.heap.free(b) == HeapError::Ok);
+}
+#endif
+
 void test_stress() {
     constexpr size_t SLOTS = 400;
     constexpr int OPERATIONS = 150000;
@@ -548,7 +637,8 @@ void test_window_placement() {
     constexpr uint64_t IMAGE = 0xFFFFFFFF80000000ull;
     constexpr uint64_t HHDM = 0xFFFF800000000000ull;
     constexpr uint64_t LOW = HEAP_WINDOW_BASE - PAGE;
-    constexpr uint64_t HIGH = HEAP_WINDOW_BASE + HEAP_WINDOW_SIZE + PAGE;
+    constexpr uint64_t HIGH =
+        HEAP_WINDOW_BASE + Heap::footprint(HEAP_WINDOW_SIZE) + PAGE;
     CHECK(heap_window_is_clear(HHDM, 1ull << 40, IMAGE));
     CHECK(heap_window_is_clear(HHDM, LOW - HHDM, IMAGE));
     CHECK(!heap_window_is_clear(HHDM, LOW - HHDM + 1, IMAGE));
@@ -575,6 +665,10 @@ void test_heap() {
     test_partial_header();
     test_growth();
     test_growth_failure();
+#ifndef HEAP_PARANOID
+    test_index_growth_failure();
+    test_index_damage();
+#endif
     test_stress();
     test_window_failed_first_growth();
     test_window_placement();

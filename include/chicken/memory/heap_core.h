@@ -10,13 +10,20 @@
  *
  *   [ size | requested | state | check ][ payload ][ tail canary ... ]
  *
- * Every walk validates a header before using it. Not locked.
+ * Every header is validated before it is used. Blocks are found through an
+ * index (heap_index.h), so damage is reported when a call reads the damaged
+ * block. Built with HEAP_PARANOID there is no index: every call walks from the
+ * start and meets damage anywhere in front of its block. Not locked.
  */
 #ifndef CHICKEN_MEMORY_HEAP_CORE_H
 #define CHICKEN_MEMORY_HEAP_CORE_H
 
 #include <stddef.h>
 #include <stdint.h>
+
+#ifndef HEAP_PARANOID
+#include <chicken/memory/heap_index.h>
+#endif
 
 namespace chicken::memory {
 
@@ -70,8 +77,22 @@ struct HeapStats {
 class Heap {
 public:
     /**
+     * @brief @return Address space used from `base` by a heap of max_bytes: the
+     * blocks and, without HEAP_PARANOID, a guard page and the index.
+     */
+    static constexpr size_t footprint(size_t max_bytes) {
+#ifdef HEAP_PARANOID
+        return max_bytes;
+#else
+        return max_bytes + HEAP_PAGE_SIZE + HeapIndex::bitmap_bytes(max_bytes) +
+               HeapIndex::leaf_bytes(max_bytes);
+#endif
+    }
+
+    /**
      * @brief Start empty over [base, base + max_bytes).
-     * @param base Page aligned. @param max_bytes Whole pages.
+     * @param base Page aligned. @param max_bytes Whole pages, at most 1 GiB
+     * unless built with HEAP_PARANOID. footprint(max_bytes) bytes are used.
      * @return false if the window or the callbacks are unusable.
      */
     bool init(uint64_t base, size_t max_bytes, const HeapBacking& backing);
@@ -87,7 +108,10 @@ public:
     /** @brief Release a block. Null is accepted. Nothing changes on error. */
     HeapError free(void* pointer);
 
-    /** @brief Walk every block. @param stats Filled as far as the walk got. */
+    /**
+     * @brief Walk every block, and check the index against them.
+     * @param stats Filled as far as the walk got.
+     */
     HeapError check(HeapStats& stats) const;
 
     /** @brief @return Bytes backed by pages. */
@@ -95,10 +119,49 @@ public:
 
 private:
     struct Header;
-    struct Fit;
+    /** Where a request would sit inside a free block. */
+    struct Fit {
+        uint64_t block; /**< The free block. */
+        uint64_t size;  /**< Its size. */
+        uint64_t gap;   /**< Bytes to split off in front, 0 or a valid block. */
+    };
+    /**
+     * The first fit, or else what growing would extend: the free block at the
+     * end, or the mapped end with size 0.
+     */
+    struct Search {
+        bool found;
+        Fit fit;
+    };
+    /** The block holding an address, and the one in front if it was read. */
+    struct Block {
+        uint64_t start, size, requested;
+        bool free;
+        uint64_t previous, previous_size; /**< 0 if there is none to merge. */
+        bool previous_free;
+    };
 
     bool grow(size_t bytes);
     void* carve(const Fit& fit, size_t size);
+    /** Both return false on a corrupted header. */
+    bool find_free(uint64_t need, uint64_t alignment, Search& out) const;
+    bool locate(uint64_t address, Block& out) const;
+
+#ifdef HEAP_PARANOID
+    void block_added(uint64_t) {}
+    void block_removed(uint64_t) {}
+    void free_added(uint64_t, uint64_t) {}
+    void free_removed(uint64_t, uint64_t) {}
+#else
+    bool load_indexed(uint64_t at, Header& out) const;
+    void block_added(uint64_t at);
+    void block_removed(uint64_t at);
+    void free_added(uint64_t at, uint64_t size);
+    void free_removed(uint64_t at, uint64_t size);
+    bool index_matches() const;
+
+    HeapIndex m_index;
+#endif
 
     uint64_t m_base = 0;
     uint64_t m_end = 0;   /**< First unmapped byte. */

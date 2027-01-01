@@ -15,7 +15,8 @@ namespace chicken::memory {
 bool heap_window_is_clear(uint64_t hhdm_offset, uint64_t mapped_top,
                           uint64_t image_base) {
     constexpr uint64_t low = HEAP_WINDOW_BASE - PAGE_SIZE;
-    constexpr uint64_t high = HEAP_WINDOW_BASE + HEAP_WINDOW_SIZE + PAGE_SIZE;
+    constexpr uint64_t high =
+        HEAP_WINDOW_BASE + Heap::footprint(HEAP_WINDOW_SIZE) + PAGE_SIZE;
     // Written as differences so that no sum can wrap.
     const bool clear_of_direct_map =
         hhdm_offset >= high ||

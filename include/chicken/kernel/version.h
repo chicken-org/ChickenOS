@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /** @brief Release number. */
-#define CHICKEN_VERSION "0.2.7.1"
+#define CHICKEN_VERSION "0.2.7.2"
 /** @brief Target architecture. */
 #define CHICKEN_ARCH "x86_64"
 

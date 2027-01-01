@@ -34,23 +34,42 @@ std::vector<uint8_t> snapshot(size_t bytes) {
 
 /* --- Corruption --- */
 
-/** Damage is in place: every walk that reaches it must say so and change nothing. */
+/**
+ * Damage is in place: every call that reads the damaged block must say so and
+ * change nothing. With HEAP_PARANOID that is every walk past it.
+ */
 void expect_corrupt(Arena& arena, const Layout& layout, size_t victim) {
     const size_t mapped = arena.mapped_pages * PAGE;
     const std::vector<uint8_t> before = snapshot(mapped);
     HeapStats stats{};
     REQUIRE(arena.heap.check(stats) == HeapError::CorruptHeader);
-    HeapError error = HeapError::Ok;
-    REQUIRE(arena.heap.allocate(mapped, 16, error) == nullptr);
-    REQUIRE(error == HeapError::CorruptHeader);
-    for (size_t i = victim == 0 ? 0 : victim - 1; i < layout.blocks.size(); ++i) {
-        if (i + 1 == victim && layout.blocks[i].state != USED) {
-            continue; // free() of a free block stops before the damage
+#ifdef HEAP_PARANOID
+    const bool walks = true;
+    const size_t end = layout.blocks.size();
+#else
+    const bool walks = false;
+    // The victim and its two neighbours are all that read it.
+    const size_t end = victim + 2 < layout.blocks.size() ? victim + 2
+                                                         : layout.blocks.size();
+#endif
+    const bool last = victim + 1 == layout.blocks.size();
+    if (walks || last) {
+        HeapError error = HeapError::Ok;
+        REQUIRE(arena.heap.allocate(mapped, 16, error) == nullptr);
+        REQUIRE(error == HeapError::CorruptHeader);
+        REQUIRE(arena.heap.free(window() + mapped - 16) == HeapError::CorruptHeader);
+    }
+    for (size_t i = victim == 0 ? 0 : victim - 1; i < end; ++i) {
+        // free() of a free neighbour answers without reading past it.
+        if (i != victim && !walks && layout.blocks[i].state != USED) {
+            continue;
+        }
+        if (walks && i + 1 == victim && layout.blocks[i].state != USED) {
+            continue;
         }
         REQUIRE(arena.heap.free(payload(layout.blocks[i].offset)) ==
                 HeapError::CorruptHeader);
     }
-    REQUIRE(arena.heap.free(window() + mapped - 16) == HeapError::CorruptHeader);
     REQUIRE(memcmp(before.data(), window(), mapped) == 0);
 }
 
@@ -128,6 +147,80 @@ uint64_t sweep_headers(bool used_last) {
     }
     return cases;
 }
+
+#ifndef HEAP_PARANOID
+/**
+ * Every bit of the index in turn. check() must notice, no call may read past the
+ * mapped end, and no call may hand out memory that is in use.
+ */
+uint64_t sweep_index() {
+    Arena arena;
+    build_corruptible(arena, false);
+    const size_t mapped = arena.mapped_pages * PAGE;
+    Layout layout;
+    layout.read(mapped);
+    const size_t bitmap = WINDOW + PAGE;
+    const size_t leaves = bitmap + HeapIndex::bitmap_bytes(WINDOW);
+    const size_t ranges[][2] = {{bitmap, mapped / 16}, // one bit per granule
+                                {leaves, mapped / PAGE * 32}};
+    uint64_t cases = 0;
+    for (const auto& range : ranges) {
+        for (size_t bit = 0; bit < range[1]; ++bit, ++g_at.op, ++cases) {
+            const auto flip = [&] {
+                window()[range[0] + bit / 8] ^= static_cast<uint8_t>(1 << bit % 8);
+            };
+            flip();
+            HeapStats stats{};
+            REQUIRE(arena.heap.check(stats) == HeapError::CorruptHeader);
+            flip();
+
+            // Each operation on a fresh copy, since a success changes the heap.
+            for (size_t i = 0; i <= layout.blocks.size(); ++i) {
+                build_corruptible(arena, false);
+                flip();
+                const std::vector<uint8_t> before = snapshot(mapped);
+                if (i < layout.blocks.size()) {
+                    const HeapError got =
+                        arena.heap.free(payload(layout.blocks[i].offset));
+                    if (got == HeapError::CorruptHeader) {
+                        REQUIRE(memcmp(before.data(), window(), mapped) == 0);
+                    } else {
+                        REQUIRE(got == (layout.blocks[i].state == USED
+                                            ? HeapError::Ok
+                                            : HeapError::DoubleFree));
+                    }
+                } else {
+                    HeapError error = HeapError::Ok;
+                    const auto* got = static_cast<uint8_t*>(
+                        arena.heap.allocate(100, 16, error));
+                    if (got == nullptr) {
+                        REQUIRE(error == HeapError::CorruptHeader);
+                    } else {
+                        for (const Block& b : layout.blocks) {
+                            REQUIRE(b.state != USED ||
+                                    got + 100 <= window() + b.offset ||
+                                    got - 32 >= window() + b.offset + b.size);
+                        }
+                    }
+                }
+            }
+            // A stray pointer beside the damage, which has to search for it.
+            if (range[0] == bitmap) {
+                build_corruptible(arena, false);
+                flip();
+                const std::vector<uint8_t> before = snapshot(mapped);
+                const size_t past = bit * 16 + 32;
+                const HeapError got = arena.heap.free(
+                    window() + (past < mapped ? past : mapped - 16));
+                REQUIRE(got != HeapError::Ok);
+                REQUIRE(memcmp(before.data(), window(), mapped) == 0);
+            }
+            build_corruptible(arena, false);
+        }
+    }
+    return cases;
+}
+#endif
 
 /** A header absorbed by a neighbour is stale data, not part of the heap. */
 uint64_t sweep_merged() {
@@ -221,7 +314,7 @@ uint64_t sweep_pages() {
 
 /* --- Growth failures through real page tables --- */
 
-constexpr size_t FRAMES = WINDOW / PAGE + 16;
+constexpr size_t FRAMES = MEMORY / PAGE + 16;
 
 /** Pretend physical memory for tables and heap pages. */
 struct Frames {
@@ -322,6 +415,25 @@ size_t new_tables(size_t from, size_t to) {
     return directories + (to + 511) / 512 - (from + 511) / 512;
 }
 
+/** Index pages for `pages` pages of blocks: a bit per 16 bytes, 4 bytes each. */
+size_t index_pages(size_t pages) {
+#ifdef HEAP_PARANOID
+    static_cast<void>(pages);
+    return 0;
+#else
+    return (pages + 127) / 128 + (pages + 1023) / 1024;
+#endif
+}
+
+/** Frames a growth from `from` to `to` pages of blocks takes. */
+size_t growth_cost(size_t from, size_t to) {
+    size_t tables = new_tables(from, to);
+#ifndef HEAP_PARANOID
+    tables += from == 0 ? 1 : 0; // the index has a page table of its own
+#endif
+    return to - from + index_pages(to) - index_pages(from) + tables;
+}
+
 uint64_t sweep_frames() {
     // Empty, small, and just below, on and above the 2 MiB table boundary.
     const size_t starts[] = {0, 16, 504, 511, 512, 520};
@@ -342,9 +454,8 @@ uint64_t sweep_frames() {
                 }
                 const size_t step = start + want.step / PAGE;
                 const size_t least = start + want.least / PAGE;
-                const size_t step_cost = want.step / PAGE + new_tables(start, step);
-                const size_t least_cost =
-                    want.least / PAGE + new_tables(start, least);
+                const size_t step_cost = growth_cost(start, step);
+                const size_t least_cost = growth_cost(start, least);
                 // A failed first attempt gives its frames back, but the budget
                 // it spent stays spent, so a retry needs both.
                 for (size_t budget = 0; budget <= step_cost + 1; ++budget, ++g_at.op) {
@@ -368,8 +479,7 @@ uint64_t sweep_frames() {
                         REQUIRE(got == window() + want.payload);
                         REQUIRE(mapped == (budget >= step_cost ? step : least));
                         REQUIRE(budget >= least_cost);
-                        const size_t added =
-                            mapped - start + new_tables(start, mapped);
+                        const size_t added = growth_cost(start, mapped);
                         REQUIRE(bridge.tables.frames_held() == held + added);
                         REQUIRE(g_frames.in_use == used + added);
                     }
@@ -394,7 +504,11 @@ uint64_t sweep_frames() {
 /* --- Public API --- */
 
 uint64_t sweep_corruption() {
-    return sweep_headers(false) + sweep_headers(true) + sweep_merged();
+    uint64_t cases = sweep_headers(false) + sweep_headers(true) + sweep_merged();
+#ifndef HEAP_PARANOID
+    cases += sweep_index();
+#endif
+    return cases;
 }
 
 uint64_t sweep_growth() { return sweep_pages() + sweep_frames(); }

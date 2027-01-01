@@ -44,6 +44,12 @@ COMMON := -ffreestanding -fno-stack-protector -nostdlib -mno-red-zone \
 ifeq ($(WERROR),1)
 COMMON += -Werror
 endif
+# make HEAP_PARANOID=1 builds a heap that walks every block on each call. Run
+# make clean when changing it. Host tests and the fuzzer always run both kinds.
+ifeq ($(HEAP_PARANOID),1)
+HEAP_MODE := -DHEAP_PARANOID
+endif
+COMMON += $(HEAP_MODE)
 CFLAGS   := -std=c11 $(COMMON)
 CXXFLAGS := -std=c++20 $(COMMON) -fno-exceptions -fno-rtti -fno-use-cxa-atexit \
             -fno-threadsafe-statics
@@ -61,18 +67,22 @@ DEPS := $(OBJS:.o=.d)
 
 QEMU_FLAGS := -cdrom $(ISO) -serial stdio -m 256M
 
+# The heap core: both lookups are listed, and one of them compiles to nothing.
+HEAP_SRCS := src/memory/heap_core.cpp src/memory/heap_index.cpp \
+             src/memory/heap_lookup.cpp src/memory/heap_walk.cpp
+
 # Host tests. Kernel libc names are renamed so they do not collide with the
 # host C library or the sanitizer interceptors.
 TEST_BIN   := $(BUILD)/tests/run_tests
 TEST_FLAGS := -g -O1 -Wall -Wextra -Wshadow -Wundef -Werror -Iinclude -fno-builtin \
-              -fsanitize=address,undefined -fno-sanitize-recover=all \
+              -fsanitize=address,undefined -fno-sanitize-recover=all $(HEAP_MODE) \
               $(foreach f,memcpy memset memmove memcmp strlen strcmp strncmp,-D$(f)=ck_$(f))
 TEST_C_SRCS   := src/lib/memory.c src/lib/string.c src/lib/format.c \
                  src/drivers/keymap.c src/drivers/scancode.c \
                  src/lib/human.c src/lib/calendar.c src/drivers/rtc_decode.c
 TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/sanitizer.cpp \
                  src/memory/frame_allocator.cpp src/memory/pmm.cpp src/memory/page_table.cpp src/memory/early_allocator.cpp \
-                 src/memory/kernel_map.cpp src/memory/reclaim.cpp src/memory/heap_core.cpp \
+                 src/memory/kernel_map.cpp src/memory/reclaim.cpp $(HEAP_SRCS) \
                  src/memory/heap_window.cpp src/kernel/page_fault.cpp \
                  src/memory/hhdm.cpp src/graphics/framebuffer_validate.cpp \
                  src/kernel/log_buffer.cpp src/kernel/backtrace.cpp \
@@ -82,22 +92,35 @@ TEST_CXX_SRCS := src/memory/memory_map.cpp src/memory/sanitizer.cpp \
                  src/arch/x86_64/cpuid.cpp src/kernel/log_tags.cpp \
                  src/graphics/scrollbar.cpp \
                  src/arch/x86_64/tss_layout.cpp src/kernel/stack_region.cpp \
-                 $(filter-out tests/fuzz_%,$(sort $(wildcard tests/*.cpp)))
+                 $(filter-out tests/fuzz_% tests/heap_trace.cpp,$(sort $(wildcard tests/*.cpp)))
 TEST_OBJS := $(patsubst %,$(BUILD)/tests/%.o,$(TEST_C_SRCS) $(TEST_CXX_SRCS))
 
 # Heap fuzzer. It uses the host's memset, so it is a program of its own.
 # Defaults give a short run; a long one: make fuzz FUZZ_SEEDS=8 FUZZ_OPS=1500000
 FUZZ_BIN   := $(BUILD)/tests/fuzz_heap
 FUZZ_SRCS  := tests/fuzz_heap.cpp tests/fuzz_heap_sweeps.cpp \
-              src/memory/heap_core.cpp src/memory/heap_window.cpp \
-              src/memory/page_table.cpp
+              $(HEAP_SRCS) src/memory/heap_window.cpp src/memory/page_table.cpp
 FUZZ_FLAGS := -std=c++20 -g -O2 -Wall -Wextra -Wshadow -Wundef -Werror -Iinclude \
-              -fno-builtin -fsanitize=address,undefined -fno-sanitize-recover=all
+              -fno-builtin -fsanitize=address,undefined -fno-sanitize-recover=all $(HEAP_MODE)
 FUZZ_SEED  ?= 1
 FUZZ_SEEDS ?= 4
 FUZZ_OPS   ?= 50000
 
-.PHONY: all font iso run run-uefi run-debug test fuzz clean help
+# Heap benchmark: the core as the kernel optimises it, without sanitizers.
+BENCH_BIN   := $(BUILD)/bench/heap_bench
+BENCH_SRCS  := bench/heap_bench.cpp $(HEAP_SRCS)
+BENCH_FLAGS := -std=c++20 -O2 -Wall -Wextra -Wshadow -Wundef -Werror -Iinclude \
+               -DCHICKEN_HEAP_COUNT $(HEAP_MODE)
+
+# The same requests to both kinds of heap; the answers must be identical.
+TRACE_BIN  := $(BUILD)/tests/heap_trace
+
+# The second kind of every host program is built beside the first.
+PARANOID   := BUILD=$(BUILD)/paranoid HEAP_PARANOID=1
+INDEXED    := BUILD=$(BUILD) HEAP_PARANOID=0
+
+.PHONY: all font iso run run-uefi run-debug test test-one fuzz fuzz-one \
+        heap-diff bench clean help
 
 all: $(KERNEL)
 
@@ -129,7 +152,8 @@ $(LIMINE_DIR)/limine:
 
 iso: $(ISO)
 
-$(ISO): $(KERNEL) boot/limine.conf third_party/spleen/LICENSE $(LIMINE_DIR)/limine
+$(ISO): $(KERNEL) boot/limine.conf third_party/spleen/LICENSE LICENSE NOTICE \
+        $(LIMINE_DIR)/limine
 	rm -rf $(ISODIR)
 	@mkdir -p $(ISODIR)/boot/limine $(ISODIR)/EFI/BOOT
 	cp $(KERNEL) $(ISODIR)/boot/chickenos.elf
@@ -170,15 +194,43 @@ $(BUILD)/tests/%.cpp.o: %.cpp
 $(TEST_BIN): $(TEST_OBJS)
 	$(HOSTCXX) $(TEST_FLAGS) $^ -o $@
 
-test: $(TEST_BIN)
+test:
+	+$(MAKE) --no-print-directory test-one $(INDEXED)
+	+$(MAKE) --no-print-directory test-one $(PARANOID)
+	+$(MAKE) --no-print-directory heap-diff
+
+test-one: $(TEST_BIN)
 	$(TEST_BIN)
 
-$(FUZZ_BIN): $(FUZZ_SRCS) tests/fuzz_heap.h $(wildcard include/chicken/memory/*.h)
+$(TRACE_BIN): tests/heap_trace.cpp $(HEAP_SRCS) $(wildcard include/chicken/memory/*.h src/memory/*.h)
+	@mkdir -p $(dir $@)
+	$(HOSTCXX) $(FUZZ_FLAGS) tests/heap_trace.cpp $(HEAP_SRCS) -o $@
+
+heap-diff:
+	+$(MAKE) --no-print-directory $(BUILD)/tests/heap_trace $(INDEXED)
+	+$(MAKE) --no-print-directory $(BUILD)/paranoid/tests/heap_trace $(PARANOID)
+	$(BUILD)/tests/heap_trace > $(BUILD)/tests/heap_trace.txt
+	$(BUILD)/paranoid/tests/heap_trace > $(BUILD)/paranoid/tests/heap_trace.txt
+	cmp $(BUILD)/tests/heap_trace.txt $(BUILD)/paranoid/tests/heap_trace.txt
+	@echo "heap: $$(wc -l < $(BUILD)/tests/heap_trace.txt) answers identical in both modes"
+
+$(FUZZ_BIN): $(FUZZ_SRCS) tests/fuzz_heap.h $(wildcard include/chicken/memory/*.h src/memory/*.h)
 	@mkdir -p $(dir $@)
 	$(HOSTCXX) $(FUZZ_FLAGS) $(FUZZ_SRCS) -o $@
 
-fuzz: $(FUZZ_BIN)
+fuzz:
+	+$(MAKE) --no-print-directory fuzz-one $(INDEXED)
+	+$(MAKE) --no-print-directory fuzz-one $(PARANOID)
+
+fuzz-one: $(FUZZ_BIN)
 	$(FUZZ_BIN) $(FUZZ_SEED) $(FUZZ_SEEDS) $(FUZZ_OPS)
+
+$(BENCH_BIN): $(BENCH_SRCS) $(wildcard include/chicken/memory/*.h src/memory/*.h)
+	@mkdir -p $(dir $@)
+	$(HOSTCXX) $(BENCH_FLAGS) $(BENCH_SRCS) -o $@
+
+bench: $(BENCH_BIN)
+	$(BENCH_BIN)
 
 clean:
 	rm -rf $(BUILD)
@@ -189,8 +241,9 @@ help:
 	@echo "run        Boot in QEMU with BIOS"
 	@echo "run-uefi   Boot in QEMU with UEFI (OVMF=path to override)"
 	@echo "run-debug  Boot paused, waiting for GDB on port 1234"
-	@echo "test       Run host unit tests with ASan and UBSan"
+	@echo "test       Run host unit tests, both heap modes, with ASan and UBSan"
 	@echo "fuzz       Fuzz the heap (FUZZ_SEED, FUZZ_SEEDS, FUZZ_OPS)"
+	@echo "bench      Time the heap on the host (-O2, fixed seeds)"
 	@echo "clean      Remove build/"
 	@echo "help       Show this list"
 

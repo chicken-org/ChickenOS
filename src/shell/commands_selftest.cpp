@@ -143,7 +143,10 @@ void check_heap(Report& report) {
         translate(ops, pml4, HEAP_WINDOW_BASE - PAGE_SIZE, found) ==
                 PageResult::NotMapped &&
             translate(ops, pml4, HEAP_WINDOW_BASE + HEAP_WINDOW_SIZE, found) ==
-                PageResult::NotMapped,
+                PageResult::NotMapped &&
+            translate(ops, pml4,
+                      HEAP_WINDOW_BASE + Heap::footprint(HEAP_WINDOW_SIZE),
+                      found) == PageResult::NotMapped,
         "Heap guard pages unmapped");
 }
 

@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <set>
 #include <vector>
 
 namespace fuzz {
@@ -24,6 +25,8 @@ using namespace chicken::memory;
 
 constexpr size_t PAGE = HEAP_PAGE_SIZE;
 constexpr size_t WINDOW = 4u << 20; /**< Also the alignment of its start. */
+/** The block area and what the heap keeps above it. */
+constexpr size_t MEMORY = Heap::footprint(WINDOW);
 
 /* The core keeps these to itself. Layout::read() fails if a copy goes stale. */
 constexpr uint64_t USED = 0x55534544424C4B31ull;
@@ -81,8 +84,9 @@ void hide_all();
 struct Arena {
     Heap heap;
     size_t limit = 0;
-    size_t mapped_pages = 0;
+    size_t mapped_pages = 0; /**< Of blocks. */
     size_t page_limit = SIZE_MAX;
+    std::set<uint64_t> index; /**< Offsets of mapped index pages. */
 
     void reset(size_t limit_bytes);
     static bool map(void* context, uint64_t virt);

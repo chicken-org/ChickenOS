@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "ChickenOS"
-version: "0.2.7.1"
-date-released: 2026-12-31
+version: "0.2.7.2"
+date-released: 2027-01-01
 url: "https://chicken-org.github.io"
 repository-code: "https://github.com/chicken-org/ChickenOS"
 license: "Apache-2.0"

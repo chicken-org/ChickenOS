@@ -26,3 +26,5 @@ jobs:
         run: make fuzz
       - name: Build ISO
         run: make iso CC=gcc CXX=g++ LD=ld WERROR=1
+      - name: Build paranoid ISO
+        run: make iso HEAP_PARANOID=1 BUILD=build/paranoid LIMINE_DIR=build/limine CC=gcc CXX=g++ LD=ld WERROR=1

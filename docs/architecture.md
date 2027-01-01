@@ -140,6 +140,9 @@ exception handler**: there is no lock until v0.3.0.
 | File | Part |
 | :--- | :--- |
 | `heap_core.cpp` | The allocator: pure, returns error codes |
+| `heap_index.cpp` | Block-start bitmap and free size per page: pure |
+| `heap_lookup.cpp` | Finds blocks through the index (normal build) |
+| `heap_walk.cpp` | Finds blocks by walking them (`HEAP_PARANOID`) |
 | `heap_window.cpp` | Maps one PMM frame per page, RW and NX: pure over callbacks |
 | `heap.cpp` | Connects both and turns errors into panics |
 
@@ -157,9 +160,8 @@ Blocks sit back to back, in multiples of 16 bytes and at least 48:
 ```
 
 `check` hashes the block's address with the other fields. Allocation is first
-fit. Both allocation and free walk the blocks from the start, validating each
-header before using it, so both are O(n). An aligned payload has the space in
-front split off as a free block of its own, so every pointer has its header 32
+fit, and every header is validated before it is used. An aligned payload has the
+space in front split off as a free block of its own, so every pointer has its header 32
 bytes below. Free neighbours are always merged, and freed memory is filled with
 `0xDD`.
 
@@ -168,7 +170,7 @@ bytes below. Free neighbours are always merged, and freed memory is filled with
 | Pointer outside the window | `kfree: pointer outside the heap` |
 | Not the payload of a block | `kfree: not a heap allocation` |
 | Block already free | `kfree: double free` |
-| Damaged header, met by any walk | `heap: corrupted block header` |
+| Damaged header or index, when read | `heap: corrupted block header` |
 | Write past the requested size | `kfree: buffer overrun` |
 | Zero size, bad alignment, no memory | `nullptr` |
 
@@ -182,13 +184,39 @@ Not detected: a second free after the address has been handed out again, and
 writes to freed memory. A pointer to a free block's payload reports a double
 free even if that block was never handed out.
 
+### The index
+
+Above the block area, behind an unmapped guard page, are a bitmap with one bit
+per 16 bytes (set where a block starts) and, for each 4 KiB page of blocks, the
+size of the largest free block starting in it. Two small summary levels in the
+`Heap` object make finding the first page that can fit a request cheap. Index
+pages are mapped in the same growth step as the blocks they cover, and the step
+is undone as a whole if any page cannot be had. For a 1 GiB window the index
+takes 9 MiB of address space; a heap of 64 KiB needs two pages of it.
+
+The index only says where to look. A call validates each header it uses, and the
+header must end exactly where the index has the next start, or the heap panics.
+`free()` validates both neighbours before merging. `heap_check()` compares the
+whole index with a walk of the blocks.
+
+What that gives up: a call no longer reads the blocks it does not use, so damage
+elsewhere is reported when those blocks are next read, or by `heap_check()`. A
+page size that is too *low* is not noticed by `allocate()` either; it would pass
+over that page until `heap_check()`.
+
+`make iso HEAP_PARANOID=1` (after `make clean`) builds a heap with no index that
+walks every block from the start on each call, as before v0.2.7.2.
+
 ### Testing it
 
-`make test` has the fixed cases. `make fuzz` builds the core, the window and the
-page tables with ASan and UBSan and runs:
+`make test` has the fixed cases, run for both kinds of heap, and then gives both
+the same seeded requests and compares every address and error. `make fuzz` builds
+the core, the window and the page tables with ASan and UBSan, in both modes, and
+runs:
 
 - every bit of every header field flipped, and forged headers with a correct
   check but impossible fields;
+- every bit of the index flipped;
 - a growth failure at every page, and through page tables at every frame,
   including growth that needs a second page table;
 - seeded random allocate, free and misuse operations, each followed by a check
@@ -248,14 +276,16 @@ overflow* (`is_stack_overflow()`, host-tested). The build rejects C and C++
 frames over 2048 bytes (`-Wframe-larger-than`, fatal with `WERROR=1`), so one
 frame cannot step over the guard.
 
-## Known limits in v0.2.7.1
+## Known limits in v0.2.7.2
 
 - The IST stacks have no guard pages. IST1 sits directly above the kernel stack,
   so overflowing it corrupts that stack silently.
 - The kernel stack is unguarded until our own page tables are loaded.
 - The guard's frame stays writable through the HHDM.
 - `delete` does not reclaim memory; `operator new` does not use the heap yet.
-- The heap is not locked, never shrinks, and each call is O(n) in its blocks.
+- The heap is not locked and never shrinks. Aligned requests may try many pages
+  before one fits, and finding the block in front of a very large one scans a bit
+  per 16 bytes of it. `heap_check()` is O(n) in the blocks.
 - Only the structures listed under reclaiming are checked. A new user of loader
   memory, such as a parked CPU or a boot module, must be added there.
 - If the loader reported more than 256 regions, the extra ones are ignored before
